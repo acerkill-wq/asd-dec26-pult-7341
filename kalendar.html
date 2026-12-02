@@ -92,7 +92,27 @@ h1 b{background:var(--yellow);color:var(--on-yellow);padding:0 .18em;border-radi
 .st button{all:unset;cursor:pointer;font-size:12px;font-weight:600;padding:2px 6px;border-radius:5px;background:rgba(0,0,0,.08)}
 .st button:hover{background:rgba(0,0,0,.16)}
 @media (max-width:860px){.top{grid-template-columns:1fr}.ideas{max-height:none}}
-.views{display:flex;gap:6px;flex-wrap:wrap}
+.views{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.vsep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.fbtn{font:inherit;font-size:13px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}
+.fbtn.on{background:#1971c2;color:#fff;border-color:#1971c2}
+.tag-cold{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;background:#d0ebff;color:#1864ab}
+.chip.cold{box-shadow:inset 3px 0 0 #74c0fc}
+.coldsec{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:14px;scroll-margin-top:12px}
+.coldsec h2{font-family:var(--display);margin:0;font-size:24px}
+.coldsec h3{margin:6px 0 0;font-size:16px}
+.coldsec table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.coldsec th,.coldsec td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.coldsec th{font-size:12px;color:var(--muted);font-weight:600}
+.coldsec td.r,.coldsec th.r{text-align:right}
+.coldsec tr.tot td{font-weight:700}
+.tscroll{overflow-x:auto}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.kp div{background:var(--bg);border-radius:10px;padding:10px 12px}
+.kp b{display:block;font-family:var(--display);font-size:24px}
+.kp span{font-size:12px;color:var(--muted)}
+.coldsec ol,.coldsec ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.est{font-size:12px;color:var(--muted)}
 .vbtn{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}
 .vbtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .gscroll{overflow-x:auto;padding-bottom:4px}
@@ -106,6 +126,7 @@ h1 b{background:var(--yellow);color:var(--on-yellow);padding:0 .18em;border-radi
 .cell .plus{all:unset;cursor:pointer;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font-size:18px;line-height:1;color:var(--muted);border:1px solid var(--line)}
 .cell .plus:hover{color:var(--ink);border-color:var(--ink)}
 .chip{all:unset;cursor:pointer;display:block;font-size:12px;line-height:1.3;padding:3px 6px;border-radius:6px;color:#fff;overflow:hidden;overflow-wrap:anywhere}
+.chip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;max-height:3.1em;box-sizing:content-box}
 .chip.cont{opacity:.75}
 .chip .ct{font-weight:700;margin-right:3px}
 @media (max-width:640px){.dayblock{grid-template-columns:1fr;gap:8px}.item{grid-template-columns:46px 1fr}.acts{grid-column:2;justify-content:flex-start}}
@@ -116,7 +137,7 @@ h1 b{background:var(--yellow);color:var(--on-yellow);padding:0 .18em;border-radi
 <div class="top"><header>
   <div class="eyebrow">Академия Сметного Дела · декабрь 2026</div>
   <h1>Маркетинг <b>декабря</b></h1>
-  <p class="sub">Календарь маркетинга на декабрь 2026. Пока пустой: добавляйте мероприятия кнопкой «+ событие» или «+ добавить» у нужного дня и выбирайте тип. Если мероприятие идёт несколько дней, укажите дату окончания. Записи сохраняются сразу и видны всем, у кого есть ссылка.</p>
+  <p class="sub">Календарь маркетинга на декабрь 2026. В каждом дне три линии: ❄ холодный трафик, 📬 база, 📞 отдел продаж; фильтры над календарём. Добавляйте мероприятия кнопкой «+ событие» или «+ добавить» у нужного дня и выбирайте тип. Если мероприятие идёт несколько дней, укажите дату окончания. Записи сохраняются сразу и видны всем, у кого есть ссылка.</p>
   <div class="bar">
     <label>Кто вносит: <select id="who"></select></label>
     <input id="whoOther" placeholder="Ваше имя" hidden>
@@ -126,13 +147,145 @@ h1 b{background:var(--yellow);color:var(--on-yellow);padding:0 .18em;border-radi
   <div class="legend" id="legend"></div>
 </header>
 <aside class="ideas"><div class="ih"><b>💡 Идеи для календаря</b> <button class="btn" onclick="newIdea()">+ идея</button></div>
-  <div id="ideaNew" hidden><textarea id="ideaText" rows="2" placeholder="Что хотим провести или сделать"></textarea><div class="mbtn"><button class="btn pri" onclick="addIdea()">Приклеить</button><button class="btn" onclick="$('#ideaNew').hidden=true">Отмена</button></div></div>
+  <div id="ideaNew" hidden><textarea id="ideaText" rows="2" placeholder="Что хотим провести или сделать"></textarea><label style="font-size:13px;display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="ideaCold"> ❄ холодный трафик</label><div class="mbtn"><button class="btn pri" onclick="addIdea()">Приклеить</button><button class="btn" onclick="$('#ideaNew').hidden=true">Отмена</button></div></div>
   <div class="stickers" id="stickers"></div></aside></div>
 
-<div class="views"><button class="vbtn" data-v="grid" onclick="setView('grid')">Календарь · 7 дней</button><button class="vbtn" data-v="list" onclick="setView('list')">Список по дням</button></div>
+<div class="views"><button class="vbtn" data-v="grid" onclick="setView('grid')">Календарь · 7 дней</button><button class="vbtn" data-v="list" onclick="setView('list')">Список по дням</button>
+<span class="vsep"></span><button class="fbtn" data-f="" onclick="setFilter('')">Все</button><button class="fbtn" data-f="Холодный трафик" onclick="setFilter('Холодный трафик')">❄ Холодный трафик</button><button class="fbtn" data-f="Работа с базой" onclick="setFilter('Работа с базой')">📬 База</button><button class="fbtn" data-f="Отдел продаж" onclick="setFilter('Отдел продаж')">📞 Отдел продаж</button>
+<a class="vbtn" href="#plan" style="text-decoration:none">Заявки на 9 млн ↓</a><a class="vbtn" href="#lists" style="text-decoration:none">Списки отдела продаж ↓</a><a class="vbtn" href="#cold" style="text-decoration:none">Холодный трафик ↓</a></div>
 <div id="gridWrap"><div class="gscroll"><div class="grid" id="grid"></div></div></div>
 <div id="listWrap"><div class="strip"><div class="days" id="days"></div></div>
 <div class="agenda" id="agenda"></div></div>
+<section class="coldsec" id="plan">
+  <h2>📊 Декомпозиция декабря: сколько нужно заявок</h2>
+  <p class="sub">План продаж — 6,5 млн ₽. Из них 1,2 млн придут без маркетинга (заделы), значит маркетинг закрывает 5,3 млн. Чтобы план выполнить наверняка, действия планируем на 9 млн выручки: на маркетинг тогда приходится 7,8 млн.</p>
+  <div class="kp">
+    <div><b>6,5 млн</b><span>план продаж</span></div>
+    <div><b>1,2 млн</b><span>заделы, без маркетинга</span></div>
+    <div><b>5,3 млн</b><span>маркетинг на план</span></div>
+    <div><b>7,8 млн</b><span>маркетинг на 9 млн (с запасом)</span></div>
+    <div><b>587 → 863</b><span>заявок в месяц</span></div>
+    <div><b>27 → 39</b><span>заявок в рабочий день</span></div>
+  </div>
+
+  <h3>1. Заявки и оплаты по направлениям</h3>
+  <div class="tscroll"><table>
+    <tr><th>Направление</th><th class="r">Средний чек</th><th class="r">Заявка → оплата</th><th class="r">На 6,5 млн: деньги</th><th class="r">оплат</th><th class="r">заявок</th><th class="r">На 9 млн: деньги</th><th class="r">оплат</th><th class="r">заявок</th></tr>
+    <tr><td>КНС, начинающие (60%)</td><td class="r">42 000</td><td class="r">18%</td><td class="r">3 180 000</td><td class="r">76</td><td class="r">421</td><td class="r">4 680 000</td><td class="r">111</td><td class="r">619</td></tr>
+    <tr><td>КПК, опытные (40%): курс, Высотка, Годовая система, спецкурсы</td><td class="r">32 000</td><td class="r">40%</td><td class="r">2 120 000</td><td class="r">66</td><td class="r">166</td><td class="r">3 120 000</td><td class="r">98</td><td class="r">244</td></tr>
+    <tr class="tot"><td>Итого маркетинг</td><td class="r"></td><td class="r"></td><td class="r">5 300 000</td><td class="r">142</td><td class="r">587</td><td class="r">7 800 000</td><td class="r">209</td><td class="r">863</td></tr>
+  </table></div>
+  <div class="est">Средний чек — факт ноября: начинающие 42 376 ₽ (53 оплаты). Опытные вместе с продлениями и спецкурсами — 32 300 ₽ (90 оплат). Конверсия заявки в оплату: в ноябре у первого отдела продаж было 16%, у второго 47%. В расчёте взяты 18% (цель) и 40% (с запасом). Всего в ноябре 170 платежей на 5 279 008 ₽.</div>
+
+  <h3>2. Откуда 863 заявки (план действий на 9 млн)</h3>
+  <div class="tscroll"><table>
+    <tr><th>Источник</th><th class="r">Заявок</th><th>Чем добываем</th></tr>
+    <tr><td>❄ Холодный трафик</td><td class="r">203</td><td>620 тыс. ₽, 1 350 новорегов, заявка на каждом шаге, входные продукты КПК</td></tr>
+    <tr><td>📬 База: новогодняя акция и микромероприятия</td><td class="r">330</td><td>5 потоков писем по сегментам каждый день, 7–31.12</td></tr>
+    <tr><td>📞 Отдел продаж: прозвон горячих списков</td><td class="r">180</td><td>списки ниже, выдаём порциями каждое утро</td></tr>
+    <tr><td>📬 Ёлка 23.12 и вебинары</td><td class="r">100</td><td>звонки зрителям в первый час, запись, подарки досмотревшим</td></tr>
+    <tr><td>📬 «Сметчик-фрилансер» на всю базу</td><td class="r">30</td><td>первый урок бесплатно, вебинар в записи, 5 писем, посты</td></tr>
+    <tr><td>📞 Организации: обучение за бюджет 2026</td><td class="r">20</td><td>руководители и сметные отделы, счета до 25.12</td></tr>
+    <tr class="tot"><td>Итого</td><td class="r">863</td><td>ноябрь: 288 заявок, нужно в 3 раза больше</td></tr>
+  </table></div>
+
+  <h3>3. По неделям</h3>
+  <div class="tscroll"><table>
+    <tr><th>Неделя</th><th class="r">Доля</th><th class="r">Заявок на 6,5 млн</th><th class="r">Заявок на 9 млн</th><th>Что главное</th></tr>
+    <tr><td>1–7.12</td><td class="r">15%</td><td class="r">88</td><td class="r">129</td><td>старт акции 7.12, «Письмо Деду Морозу», дожим ссылок на оплату</td></tr>
+    <tr><td>8–14.12</td><td class="r">22%</td><td class="r">129</td><td class="r">190</td><td>запись фрилансера 11.12, бесплатный старт КПК, «Оплатят в течение 3 месяцев»</td></tr>
+    <tr><td>15–21.12</td><td class="r">25%</td><td class="r">147</td><td class="r">216</td><td>сбор на Ёлку, организации, Москва и Санкт-Петербург</td></tr>
+    <tr><td>22–28.12</td><td class="r">25%</td><td class="r">147</td><td class="r">216</td><td>Ёлка 23.12, счета организаций до 25.12, «Последние подарки»</td></tr>
+    <tr><td>29–31.12</td><td class="r">13%</td><td class="r">76</td><td class="r">112</td><td>финал акции, дожим корзин</td></tr>
+    <tr class="tot"><td>Декабрь</td><td class="r">100%</td><td class="r">587</td><td class="r">863</td><td></td></tr>
+  </table></div>
+</section>
+
+<section class="coldsec" id="lists">
+  <h2>📞 Горячие списки для отдела продаж на декабрь</h2>
+  <p class="sub">Списки по убыванию «горячести». Директор по базе выдаёт их каждое утро порциями, под конкретный оффер. Телефоны и имена остаются в GetCourse и amoCRM, здесь только названия и числа. Из каждой порции исключаем свежие заявки за 30 дней (ими уже занят отдел продаж), оплативших за 10 дней и тех, кому звонили накануне.</p>
+  <div class="tscroll"><table>
+    <tr><th>#</th><th>Список</th><th class="r">Людей</th><th>Оффер</th><th>Кто</th><th>Когда и порция</th></tr>
+    <tr><td>1</td><td>amoCRM: «Ссылка на оплату отправлена» (первичные 11 на 1,13 млн, повторные 11 на 320 тыс., продления 1)</td><td class="r">23</td><td>дожать оплату до старта акции</td><td>ОП1, ОП2</td><td>3–4.12, все сразу</td></tr>
+    <tr><td>2</td><td>amoCRM, первичные: «Оплатят в течение 3 месяцев» (4,15 млн)</td><td class="r">98</td><td>новогодний тариф: зафиксировать до 31.12</td><td>ОП1</td><td>7–16.12, по 10–12 в день</td></tr>
+    <tr><td>3</td><td>amoCRM: «Квалификация пройдена» (первичные 63 на 2,45 млн, повторные 21, продления 4)</td><td class="r">88</td><td>куратор подбирает тариф 2027</td><td>ОП1, ОП2</td><td>7–15.12, по 10 в день</td></tr>
+    <tr><td>4</td><td>Продление Годовой системы: доступ заканчивается в ноябре–январе (список 26.11)</td><td class="r">51</td><td>Годовая система 2027, раннее продление</td><td>ОП2</td><td>3–12.12, по 5–6 в день</td></tr>
+    <tr><td>5</td><td>Смотрели цены Чёрной пятницы и не купили: выпускники (список 24.11) + сегмент 36915979</td><td class="r">152 + 497</td><td>новогодняя акция, выпускникам −10%</td><td>ОП2 выпускники, ОП1 остальные</td><td>7–20.12, по 15 в день</td></tr>
+    <tr><td>6</td><td>Заявка 31–90 дней без оплаты (36915978)</td><td class="r">960</td><td>«Подарок под ёлкой», куратор подобрал тариф</td><td>ОП1</td><td>7–31.12, по 20 в день</td></tr>
+    <tr><td>7</td><td>Купили курс повышения квалификации, нет Годовой системы (36916017)</td><td class="r">1 117</td><td>Годовая система 2027: ранний вход для выпускников</td><td>ОП2</td><td>9–23.12, по 15 в день</td></tr>
+    <tr><td>8</td><td>Купили курс начинающего, нет курса повышения квалификации (36916018) + кликнули на фрилансера без заявки (31)</td><td class="r">640 + 31</td><td>«Сметчик-фрилансер»: первый урок бесплатно; следующая ступень</td><td>ОП2</td><td>11–24.12, по 10 в день</td></tr>
+    <tr><td>9</td><td>Руководители и сметные отделы (36916010)</td><td class="r">2 696</td><td>обучение отдела за бюджет 2026, счёт до 25.12</td><td>ОП2</td><td>3–22.12, по 15 в день (с телефоном)</td></tr>
+    <tr><td>10</td><td>Горячие новореги холодного трафика (скоринг)</td><td class="r">≈270 за месяц</td><td>по входному продукту: КНС или КПК</td><td>ОП1 (КНС), ОП2 (КПК)</td><td>каждый день, ≈12, за 1 час</td></tr>
+    <tr><td>11</td><td>Кликнули в письмах акции без заявки (собираем каждый день)</td><td class="r">≈20–40 в день</td><td>тот оффер, по которому кликнул</td><td>ОП1, ОП2</td><td>с 8.12, на следующее утро</td></tr>
+    <tr><td>12</td><td>Заявка 91–365 дней без оплаты (36916007)</td><td class="r">1 370</td><td>«Куратор подобрал тариф 2027 по вашей заявке»</td><td>ОП1</td><td>14–31.12, по 15 в день</td></tr>
+    <tr><td>13</td><td>Зрители Ёлки 23.12</td><td class="r">после эфира</td><td>новогодний тариф, подарки досмотревшим</td><td>ОП1, ОП2</td><td>23–24.12, в первый час</td></tr>
+  </table></div>
+  <div class="est">Числа сегментов — на 21.11, amoCRM — на 01.12; перед выдачей пересчитываем в GetCourse. Нагрузка: в первую неделю ≈40 контактов в день, с 9.12 ≈90–110 в день. Отделу продаж (2 опытных + 4 новых менеджера) в день нужно дозвониться до 15–18 человек на менеджера. Если не успеваем, порции списков 9 и 12 уменьшаем первыми.</div>
+</section>
+
+<section class="coldsec" id="cold">
+  <h2>❄ Холодный трафик декабря: цифры</h2>
+  <p class="sub">План Ильдара на декабрь: 2 000 лидов со всех каналов, 1 350 новорегов, бюджет 620 тыс. ₽. Деньги делим так: КНС 60%, КПК 40%. Где стоит пометка «оценка», цифру надо сверить с кабинетами после первой недели.</p>
+  <div class="kp">
+    <div><b>620 тыс. ₽</b><span>бюджет, ≈20 тыс. ₽ в день</span></div>
+    <div><b>2 000</b><span>лидов, ≈65 в день</span></div>
+    <div><b>1 350</b><span>новорегов, ≈44 в день</span></div>
+    <div><b>310 ₽</b><span>средняя цена лида</span></div>
+    <div><b>459 ₽</b><span>средняя цена новорега</span></div>
+    <div><b>135–203</b><span>заявок в отдел продаж</span></div>
+  </div>
+
+  <h3>1. Бюджет и лиды по каналам</h3>
+  <div class="tscroll"><table>
+    <tr><th>Канал</th><th class="r">Бюджет</th><th class="r">Лидов</th><th class="r">Цена лида</th><th class="r">Новорегов</th><th>Как ведём</th></tr>
+    <tr><td>VK Реклама</td><td class="r">400 000</td><td class="r">1 330</td><td class="r">≈300 ₽</td><td class="r">898</td><td>таргет</td></tr>
+    <tr><td>Яндекс.Директ</td><td class="r">200 000</td><td class="r">600</td><td class="r">≈333 ₽</td><td class="r">405</td><td>в формате агента</td></tr>
+    <tr><td>Авито</td><td class="r">20 000</td><td class="r">70</td><td class="r">≈286 ₽</td><td class="r">47</td><td>тест</td></tr>
+    <tr class="tot"><td>Итого</td><td class="r">620 000</td><td class="r">2 000</td><td class="r">310 ₽</td><td class="r">1 350</td><td></td></tr>
+  </table></div>
+  <div class="est">Оценка: лиды по каналам разложены по доле бюджета. Новорег — 67,5% от лида (1 350 из 2 000), то есть человек, которого раньше не было в GetCourse.</div>
+
+  <h3>2. По направлениям: КНС 60%, КПК 40%</h3>
+  <div class="tscroll"><table>
+    <tr><th>Направление</th><th class="r">Бюджет</th><th class="r">Лидов</th><th class="r">Новорегов</th><th class="r">Заявок: база 10%</th><th class="r">Заявок: цель 15%</th><th class="r">Оплат (29% от заявок)</th></tr>
+    <tr><td>КНС (начинающие)</td><td class="r">372 000</td><td class="r">1 200</td><td class="r">810</td><td class="r">81</td><td class="r">122</td><td class="r">24–35</td></tr>
+    <tr><td>КПК (опытные)</td><td class="r">248 000</td><td class="r">800</td><td class="r">540</td><td class="r">54</td><td class="r">81</td><td class="r">16–23</td></tr>
+    <tr class="tot"><td>Итого</td><td class="r">620 000</td><td class="r">2 000</td><td class="r">1 350</td><td class="r">135</td><td class="r">203</td><td class="r">39–59</td></tr>
+  </table></div>
+  <div class="est">Откуда проценты: новорег → заявка ≈10%, заявка → оплата ≈29% (разбор холодного трафика, ноябрь: 900 новорегов дают 90 заявок и 26 оплат). Цель 15% — за счёт заявки на каждом шаге воронки КНС и входных продуктов КПК.</div>
+
+  <h3>3. Сравнение с ноябрём (факт)</h3>
+  <div class="tscroll"><table>
+    <tr><th>Показатель</th><th class="r">Ноябрь, факт</th><th class="r">Декабрь, план</th><th class="r">Рост</th></tr>
+    <tr><td>Лиды платного трафика</td><td class="r">1 425</td><td class="r">2 000</td><td class="r">×1,4</td></tr>
+    <tr><td>Новореги всего</td><td class="r">1 251</td><td class="r">1 350</td><td class="r">×1,08</td></tr>
+    <tr><td>Новореги начинающие (КНС)</td><td class="r">1 125</td><td class="r">810</td><td class="r">×0,7</td></tr>
+    <tr><td><b>Новореги опытные (КПК)</b></td><td class="r">126</td><td class="r">540</td><td class="r"><b>×4,3</b></td></tr>
+    <tr><td>Деньги от новорегов в том же месяце</td><td class="r">791 670 ₽</td><td class="r">≈855 000 ₽</td><td class="r">ориентир</td></tr>
+  </table></div>
+  <div class="est">Ноябрь — из панели АСД (GetCourse): VK 817 новорегов, Директ 281, прямые заходы 101, поиск 51. Ноябрьский новорег принёс 633 ₽ в том же месяце, отсюда ориентир на декабрь: 1 350 × 633 ₽ без доработок. Главный разрыв — опытные: их нужно в 4 раза больше, чем в ноябре. На старых лид-магнитах столько не набрать, поэтому нужны входные продукты КПК.</div>
+
+  <h3>4. Передача в отдел продаж</h3>
+  <div class="tscroll"><table>
+    <tr><th>Что передаём</th><th class="r">За месяц</th><th class="r">В рабочий день (22)</th><th>Норма взятия</th><th>Кто забирает</th></tr>
+    <tr><td>Заявки (имя, телефон, запрос)</td><td class="r">135–203</td><td class="r">6–9</td><td>15 минут</td><td rowspan="2">по таблице «продукт × запрос → кто забирает» (задача 05.12)</td></tr>
+    <tr><td>Горячие новореги по скорингу (≈20% новорегов)</td><td class="r">≈270</td><td class="r">≈12</td><td>1 час</td></tr>
+    <tr class="tot"><td>Итого контактов из холодного трафика</td><td class="r">405–473</td><td class="r">18–21</td><td></td><td>КНС ≈60%, КПК ≈40%</td></tr>
+    <tr><td>Остальные новореги (≈80%)</td><td class="r">≈1 080</td><td class="r">—</td><td>—</td><td>автоворонки и письма; через 7 дней повторный скоринг</td></tr>
+  </table></div>
+  <div class="est">Доля горячих — по маршрутам новорегов 07.11 (в отдел продаж шла каждая пятая карточка). Как передаём: заявка сразу попадает в amoCRM, менеджер видит продукт и поисковый запрос, с которого пришёл человек; после разговора ставит шаг с датой. Каждый понедельник сверяем план и факт.</div>
+
+  <h3>5. Доработки, без которых цифры не сойдутся</h3>
+  <ol>
+    <li><b>КПК: «Начни учиться бесплатно».</b> Бесплатный старт, как в КНС, вместо 7-дневной пробной недели. Это главный вход для опытных: на него идёт основная часть 248 тыс. ₽.</li>
+    <li><b>КПК «Перевозки».</b> Ещё один входной продукт для опытных под отдельные поисковые запросы.</li>
+    <li><b>Москва и Санкт-Петербург.</b> Воронка МТСН под Москву (с нормами есть проблемы, поэтому обсудить и альтернативу) и вход для Санкт-Петербурга. Москва и область — 18% покупателей и 20% денег, средний чек выше на 12%. Предложение: тест 30–50 тыс. ₽ из бюджета КПК.</li>
+    <li><b>КНС: заявка на каждом шаге.</b> Формы на бесплатном старте, вебинарах, книге, словаре и в 7 днях. Цель — поднять конверсию новорега в заявку с 10% до 15%: это +68 заявок за месяц.</li>
+    <li><b>Таблица для отдела продаж: продукт × поисковый запрос → кто забирает и что предлагает.</b> Иначе лиды остывают: в ноябре заявку брали в работу в среднем через 96–197 минут.</li>
+    <li><b>Еженедельная сверка по понедельникам.</b> Если цена лида в канале выше 350 ₽ два дня подряд, переносим деньги в канал, где она ниже.</li>
+  </ol>
+</section>
+
 </div>
 
 <div id="modal" hidden><div class="mbox"><div id="mbody"></div><div id="merr"></div></div></div>
@@ -144,8 +297,10 @@ const P="dec26cal:";
 const H={apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const KINDS={"Мероприятие":"#0b7285","Акция":"#d6336c","Живой эфир":"#e8590c","Вебинар в записи":"#f08c00","Мастер-класс":"#c2255c","Письмо":"#2f9e44","Прозвон":"#1c7ed6","Реклама":"#b08900","Лид-магнит":"#0ca678","Соцсети":"#7048e8","Задача":"#495057","Другое":"#868e96"};
+const KINDS={"Мероприятие":"#0b7285","Микромероприятие":"#c92a2a","Акция":"#d6336c","Живой эфир":"#e8590c","Вебинар в записи":"#f08c00","Мастер-класс":"#c2255c","Письмо":"#2f9e44","Прозвон":"#1c7ed6","Реклама":"#b08900","Лид-магнит":"#0ca678","Соцсети":"#7048e8","Задача":"#495057","Другое":"#868e96"};
 const ST={plan:"план",work:"в работе",check:"на проверке",wait:"ждёт «да»",ok:"готово / отправлено"};
+const LANE={"Холодный трафик":1,"Работа с базой":2,"Отдел продаж":3};
+const TAGI={"Холодный трафик":"❄ ","Работа с базой":"📬 ","Отдел продаж":"📞 "};
 const WD=["вс","пн","вт","ср","чт","пт","сб"];
 const WDL=["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"];
 const DAYS=[...Array(31)].map((_,i)=>"2026-12-"+String(i+1).padStart(2,"0"));
@@ -157,22 +312,22 @@ let S={}; // key -> {v,who,at}
 
 function items(){
   return Object.entries(S).filter(([k])=>k.startsWith("e:")).map(([k,r])=>{try{const o=JSON.parse(r.v);return o&&!o.deleted?{...o,_k:k,_who:r.who,_at:r.at}:null}catch(e){return null}})
-    .filter(Boolean).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
+    .filter(Boolean).sort((a,b)=>((LANE[a.tag]??9)+(a.time||"99")).localeCompare((LANE[b.tag]??9)+(b.time||"99")));
 }
 function render(){
   renderIdeas();
-  const all=items(),by={};all.forEach(e=>DAYS.filter(d=>d>=e.date&&d<=(e.end&&e.end>e.date?e.end:e.date)).forEach(d=>(by[d]=by[d]||[]).push(e)));
+  const all=items().filter(e=>!FILTER||e.tag===FILTER),by={};all.forEach(e=>DAYS.filter(d=>d>=e.date&&d<=(e.end&&e.end>e.date?e.end:e.date)).forEach(d=>(by[d]=by[d]||[]).push(e)));
   $("#legend").innerHTML=Object.entries(KINDS).map(([k,c])=>`<span class="kind" style="background:${c}">${k}</span>`).join(" ")+" "+Object.entries(ST).map(([k,t])=>`<span class="pill s-${k}">${t}</span>`).join(" ");
   const MON=["2026-11-30","2026-12-07","2026-12-14","2026-12-21","2026-12-28"];
   const addD=(d,n)=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return x.getFullYear()+"-"+pad(x.getMonth()+1)+"-"+pad(x.getDate())};
   $("#grid").innerHTML=["пн","вт","ср","чт","пт","сб","вс"].map(w=>`<div class="gh">${w}</div>`).join("")+MON.flatMap(m=>[0,1,2,3,4,5,6].map(i=>{const d=addD(m,i),inM=d.startsWith("2026-12"),list=by[d]||[];
     return `<div class="cell ${i>4?"we":""} ${inM?"":"out"} ${d===TODAY?"today":""}"><div class="cn"><span>${+d.slice(8)}${inM?"":" "+(d<"2026-12"?"ноя":"янв")}</span>${inM?`<button class="plus" title="Добавить событие" onclick="openForm('${d}')">+</button>`:""}</div>
-      ${list.map(e=>`<button class="chip ${d!==e.date?"cont":""}" style="background:${KINDS[e.kind]||"#888"}" title="${esc(e.kind+": "+e.title)}" onclick="openForm('${d}','${e._k}')">${d===e.date&&e.time?`<span class="ct">${esc(e.time)}</span>`:""}${d!==e.date?"↳ ":""}${esc(e.title)}</button>`).join("")}</div>`})).join("");
+      ${list.map(e=>`<button class="chip ${d!==e.date?"cont":""} ${e.tag==="Холодный трафик"?"cold":""}" style="background:${KINDS[e.kind]||"#888"}" title="${esc(e.kind+": "+e.title)}" onclick="openForm('${d}','${e._k}')">${d===e.date&&e.time?`<span class="ct">${esc(e.time)}</span>`:""}${d!==e.date?"↳ ":""}${TAGI[e.tag]||""}${esc(e.title)}</button>`).join("")}</div>`})).join("");
   $("#days").innerHTML=DAYS.map(d=>{const w=dow(d);return `<button class="day ${w===0||w===6?"we":""} ${d===TODAY?"today":""}" onclick="jump('${d}')"><span class="wd">${WD[w]}</span><span class="n">${+d.slice(8)}</span><span class="dots">${(by[d]||[]).map(e=>`<i style="background:${KINDS[e.kind]||"#888"}"></i>`).join("")}</span></button>`}).join("");
   $("#agenda").innerHTML=DAYS.map(d=>{const w=dow(d),list=by[d]||[];
     return `<section class="dayblock ${w===0||w===6?"we":""}" id="d${d}"><div class="dh"><div class="d">${+d.slice(8)} дек</div><div class="w">${WDL[w]}</div></div>
     <div class="items">${list.map(e=>`<div class="item"><div class="t">${d===e.date?esc(e.time||"—"):"↳"}</div>
-      <div class="what"><span class="kind" style="background:${KINDS[e.kind]||"#888"}">${esc(e.kind)}</span> <b>${esc(e.title)}</b>
+      <div class="what"><span class="kind" style="background:${KINDS[e.kind]||"#888"}">${esc(e.kind)}</span> ${e.tag?`<span class="tag-cold">${TAGI[e.tag]||""}${esc(e.tag)}</span> `:""}<b>${esc(e.title)}</b>
         <div class="meta">${[e.end&&e.end>e.date&&("📆 "+sh(e.date)+"–"+sh(e.end)+(d!==e.date?", идёт":"")),e.seg&&"кому: "+esc(e.seg),e.owner&&"отвечает: "+esc(e.owner),e.plan&&"план: "+esc(e.plan)].filter(Boolean).join(" · ")}</div>
         ${e.note?`<div class="cmt">${esc(e.note)}</div>`:""}
         <div class="meta">внёс ${esc(e._who)} · ${new Date(e._at).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div></div>
@@ -182,13 +337,13 @@ function render(){
 }
 function ideas(){return Object.entries(S).filter(([k])=>k.startsWith("i:")).map(([k,r])=>{try{const o=JSON.parse(r.v);return o&&!o.deleted?{...o,_k:k,_who:r.who,_at:r.at}:null}catch(e){return null}}).filter(Boolean).sort((a,b)=>a._at.localeCompare(b._at))}
 function renderIdeas(){const L=ideas();
-  $("#stickers").innerHTML=L.length?L.map(i=>`<div class="st"><div>${esc(i.text)}</div><div class="sm">${i.kind?esc(i.kind)+" · ":""}${i.when?esc(i.when)+" · ":""}${esc(i._who)}</div>
+  $("#stickers").innerHTML=L.length?L.map(i=>`<div class="st"><div>${esc(i.text)}</div><div class="sm">${i.tag?`<span class="tag-cold">${TAGI[i.tag]||""}${esc(i.tag)}</span> `:""}${i.kind?esc(i.kind)+" · ":""}${i.when?esc(i.when)+" · ":""}${esc(i._who)}</div>
     <div class="sb"><button onclick="ideaToCal('${i._k}')" title="Открыть форму события с этим текстом">→ в календарь</button><button onclick="delIdea('${i._k}')" title="Убрать стикер">✕</button></div></div>`).join(""):`<div class="empty" style="grid-column:1/-1">Стикеров нет. Нажмите «+ идея».</div>`}
 function newIdea(){$("#ideaNew").hidden=false;$("#ideaText").focus()}
-function addIdea(){const t=$("#ideaText").value.trim();if(!t)return;save("i:"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),JSON.stringify({text:t}));$("#ideaText").value="";$("#ideaNew").hidden=true}
+function addIdea(){const t=$("#ideaText").value.trim();if(!t)return;save("i:"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),JSON.stringify($("#ideaCold").checked?{text:t,tag:"Холодный трафик"}:{text:t}));$("#ideaText").value="";$("#ideaCold").checked=false;$("#ideaNew").hidden=true}
 function delIdea(k){if(!confirm("Убрать стикер?"))return;save(k,JSON.stringify({deleted:true}))}
 let FROMIDEA=null;
-function ideaToCal(k){const i=JSON.parse(S[k].v);openForm(i.date||(TODAY>="2026-12-01"&&TODAY<="2026-12-31"?TODAY:"2026-12-01"),null,{title:i.title||i.text,kind:i.kind||"Мероприятие",time:i.time||"",end:i.end||"",owner:i.owner||"",note:i.title?i.text:""});FROMIDEA=k}
+function ideaToCal(k){const i=JSON.parse(S[k].v);openForm(i.date||(TODAY>="2026-12-01"&&TODAY<="2026-12-31"?TODAY:"2026-12-01"),null,{title:i.title||i.text,kind:i.kind||"Мероприятие",time:i.time||"",end:i.end||"",owner:i.owner||"",tag:i.tag||"",seg:i.seg||"",note:i.title?i.text:""});FROMIDEA=k}
 function jump(d){const el=$("#d"+d);document.querySelectorAll(".dayblock.hl").forEach(x=>x.classList.remove("hl"));el.classList.add("hl");el.scrollIntoView({behavior:"smooth",block:"start"})}
 
 let FK=null;
@@ -199,6 +354,7 @@ function openForm(date,key,pre){
    <div class="row3"><label>Дата<input name="date" type="date" min="2026-12-01" max="2026-12-31" value="${esc(e.date)}"></label><label>По (если несколько дней)<input name="end" type="date" min="2026-12-01" max="2026-12-31" value="${esc(e.end||"")}"></label><label>Время<input name="time" type="time" value="${esc(e.time||"")}"></label></div>
    <div class="row2"><label>Тип<select name="kind">${opt(Object.fromEntries(Object.keys(KINDS).map(k=>[k,k])),e.kind)}</select></label><label>Статус<select name="st">${opt(ST,e.st)}</select></label></div>
    <label>Название (мероприятие, тема письма, задача)<input name="title" value="${esc(e.title||"")}"></label>
+   <label>Метка<select name="tag">${["","Холодный трафик","Работа с базой","Отдел продаж"].map(t=>`<option value="${t}" ${t===(e.tag||"")?"selected":""}>${t||"— без метки —"}</option>`).join("")}</select></label>
    <label>Кому (сегмент, отдел, аудитория)<input name="seg" value="${esc(e.seg||"")}"></label>
    <div class="row2"><label>Кто отвечает<input name="owner" value="${esc(e.owner||"")}"></label><label>План (заявок, ₽, человек)<input name="plan" value="${esc(e.plan||"")}"></label></div>
    <label>Комментарий<textarea name="note" rows="3">${esc(e.note||"")}</textarea></label>
@@ -241,6 +397,9 @@ let VIEW="grid";try{VIEW=localStorage.getItem("dec26view")||"grid"}catch(e){}
 function setView(v){VIEW=v;try{localStorage.setItem("dec26view",v)}catch(e){}
   $("#gridWrap").hidden=v!=="grid";$("#listWrap").hidden=v!=="list";document.querySelectorAll(".vbtn").forEach(b=>b.classList.toggle("on",b.dataset.v===v))}
 setView(VIEW);
+let FILTER="";
+function setFilter(f){FILTER=f;document.querySelectorAll(".fbtn").forEach(b=>b.classList.toggle("on",b.dataset.f===f));render()}
+document.querySelectorAll(".fbtn").forEach(b=>b.classList.toggle("on",b.dataset.f===""));
 render();load();setInterval(load,60000);
 </script>
 </body>
