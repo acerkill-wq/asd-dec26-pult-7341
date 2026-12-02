@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Календарь декабря АСД</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{
+  --bg:#f6f5f1; --panel:#fff; --ink:#151515; --muted:#6b6a64; --line:#e4e2da;
+  --yellow:#F5C400; --red:#E5262A; --on-yellow:#151515;
+  --ok:#1f8a4c; --ok-bg:#e3f3e9; --wait:#a35c00; --wait-bg:#fdf0d8; --check:#2f5bd3; --check-bg:#e6ecfc; --work:#7a3fc4; --work-bg:#efe6fb; --plan:#6b6a64; --plan-bg:#efeee9;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f0f10; --panel:#18181a; --ink:#f1f0ec; --muted:#9d9b94; --line:#2a2a2d;
+  --ok:#5fd08f; --ok-bg:#16301f; --wait:#f0b04d; --wait-bg:#33260f; --check:#8eaaff; --check-bg:#1a2340; --work:#c39bff; --work-bg:#291b3d; --plan:#9d9b94; --plan-bg:#232326; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f0f10; --panel:#18181a; --ink:#f1f0ec; --muted:#9d9b94; --line:#2a2a2d;
+  --ok:#5fd08f; --ok-bg:#16301f; --wait:#f0b04d; --wait-bg:#33260f; --check:#8eaaff; --check-bg:#1a2340; --work:#c39bff; --work-bg:#291b3d; --plan:#9d9b94; --plan-bg:#232326; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 16px 60px;display:grid;gap:24px}
+header{display:grid;gap:8px}
+.eyebrow{font-size:12px;letter-spacing:.14em;font-weight:700;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-size:clamp(28px,5vw,42px);line-height:1.05;margin:0}
+h1 b{background:var(--yellow);color:var(--on-yellow);padding:0 .18em;border-radius:4px}
+.sub{color:var(--muted);max-width:70ch;margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px}
+.bar select,.bar input{font:inherit;font-size:14px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.bar a{color:var(--ink)}
+#sync{color:var(--muted);font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.s-ok{color:var(--ok);background:var(--ok-bg)} .s-wait{color:var(--wait);background:var(--wait-bg)} .s-check{color:var(--check);background:var(--check-bg)} .s-work{color:var(--work);background:var(--work-bg)} .s-plan{color:var(--plan);background:var(--plan-bg)}
+.kind{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:5px;color:#fff}
+.strip{overflow-x:auto;padding-bottom:4px}
+.days{display:grid;grid-template-columns:repeat(31,minmax(40px,1fr));gap:5px;min-width:1300px}
+.day{all:unset;cursor:pointer;display:grid;gap:3px;justify-items:center;padding:7px 2px 8px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.day:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.day .wd{font-size:10px;color:var(--muted);text-transform:uppercase}
+.day .n{font-family:var(--display);font-size:18px;font-weight:700}
+.day .dots{display:flex;gap:2px;min-height:6px;flex-wrap:wrap;justify-content:center;max-width:34px}
+.day .dots i{width:6px;height:6px;border-radius:50%}
+.day.we{background:transparent}
+.day.today{background:var(--yellow);border-color:var(--yellow);color:var(--on-yellow)}
+.day.today .wd{color:var(--on-yellow)}
+.agenda{display:grid;gap:12px}
+.dayblock{display:grid;grid-template-columns:110px 1fr;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;scroll-margin-top:12px}
+.dayblock.we{background:transparent}
+.dayblock.hl{outline:2px solid var(--yellow)}
+.dh .d{font-family:var(--display);font-size:24px;font-weight:700;line-height:1}
+.dh .w{color:var(--muted);font-size:13px}
+.items{display:grid;gap:10px;min-width:0}
+.item{display:grid;grid-template-columns:54px 1fr auto;gap:12px;align-items:start;padding-top:10px;border-top:1px solid var(--line)}
+.item:first-child{border-top:0;padding-top:0}
+.t{font-variant-numeric:tabular-nums;font-weight:700}
+.what{min-width:0}
+.what b{font-weight:600}
+.meta{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.cmt{font-size:13px;white-space:pre-wrap;margin-top:3px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.empty{color:var(--muted);font-size:14px}
+.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.bad{color:var(--red)}
+.add{justify-self:start}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:9;overflow:auto}
+#modal[hidden]{display:none}
+.mbox{background:var(--panel);border-radius:14px;padding:16px;width:100%;max-width:480px;border:1px solid var(--line)}
+.mbox h3{margin:0 0 10px;font-family:var(--display)}
+.mbox label{display:block;font-size:12px;color:var(--muted);margin-bottom:8px}
+.mbox input,.mbox select,.mbox textarea{display:block;width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-top:3px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mbtn{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+#merr{color:var(--red);font-size:13px;margin-top:6px;min-height:1em}
+@media (max-width:640px){.dayblock{grid-template-columns:1fr;gap:8px}.item{grid-template-columns:46px 1fr}.acts{grid-column:2;justify-content:flex-start}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">Академия Сметного Дела · декабрь 2026</div>
+  <h1>Календарь <b>декабря</b></h1>
+  <p class="sub">Пустой календарь для команды, как календарь писем ноября. Нажмите «+ добавить» у нужного дня и внесите событие: письмо, эфир, вебинар, прозвон, акцию или задачу. Записи сохраняются сразу и видны всем, у кого есть ссылка.</p>
+  <div class="bar">
+    <label>Кто вносит: <select id="who"></select></label>
+    <input id="whoOther" placeholder="Ваше имя" hidden>
+    <span id="sync">загрузка…</span>
+    <a href="./">← Пульт декабря</a>
+  </div>
+  <div class="legend" id="legend"></div>
+</header>
+
+<div class="strip"><div class="days" id="days"></div></div>
+<div class="agenda" id="agenda"></div>
+</div>
+
+<div id="modal" hidden><div class="mbox"><div id="mbody"></div><div id="merr"></div></div></div>
+
+<script>
+const API="https://zmbzgkeokedqesoilcmj.supabase.co/rest/v1/chp26_letter_edits";
+const KEY="sb_publishable_rLRV5jNYBuzEcQWDQbnnQA_9mEWldEN";
+const P="dec26cal:";
+const H={apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const KINDS={"Письмо":"#2f9e44","Эфир":"#e8590c","Вебинар в записи":"#f08c00","Мастер-класс":"#c2255c","Прозвон":"#1c7ed6","Акция":"#d6336c","Реклама":"#b08900","Задача":"#495057","Другое":"#868e96"};
+const ST={plan:"план",work:"в работе",check:"на проверке",wait:"ждёт «да»",ok:"готово / отправлено"};
+const WD=["вс","пн","вт","ср","чт","пт","сб"];
+const WDL=["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"];
+const DAYS=[...Array(31)].map((_,i)=>"2026-12-"+String(i+1).padStart(2,"0"));
+const pad=n=>String(n).padStart(2,"0");
+const now=new Date(),TODAY=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
+const dow=d=>new Date(d+"T12:00:00").getDay();
+let S={}; // key -> {v,who,at}
+
+function items(){
+  return Object.entries(S).map(([k,r])=>{try{const o=JSON.parse(r.v);return o&&!o.deleted?{...o,_k:k,_who:r.who,_at:r.at}:null}catch(e){return null}})
+    .filter(Boolean).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
+}
+function render(){
+  const all=items(),by={};all.forEach(e=>(by[e.date]=by[e.date]||[]).push(e));
+  $("#legend").innerHTML=Object.entries(KINDS).map(([k,c])=>`<span class="kind" style="background:${c}">${k}</span>`).join(" ")+" "+Object.entries(ST).map(([k,t])=>`<span class="pill s-${k}">${t}</span>`).join(" ");
+  $("#days").innerHTML=DAYS.map(d=>{const w=dow(d);return `<button class="day ${w===0||w===6?"we":""} ${d===TODAY?"today":""}" onclick="jump('${d}')"><span class="wd">${WD[w]}</span><span class="n">${+d.slice(8)}</span><span class="dots">${(by[d]||[]).map(e=>`<i style="background:${KINDS[e.kind]||"#888"}"></i>`).join("")}</span></button>`}).join("");
+  $("#agenda").innerHTML=DAYS.map(d=>{const w=dow(d),list=by[d]||[];
+    return `<section class="dayblock ${w===0||w===6?"we":""}" id="d${d}"><div class="dh"><div class="d">${+d.slice(8)} дек</div><div class="w">${WDL[w]}</div></div>
+    <div class="items">${list.map(e=>`<div class="item"><div class="t">${esc(e.time||"—")}</div>
+      <div class="what"><span class="kind" style="background:${KINDS[e.kind]||"#888"}">${esc(e.kind)}</span> <b>${esc(e.title)}</b>
+        <div class="meta">${[e.seg&&"кому: "+esc(e.seg),e.owner&&"отвечает: "+esc(e.owner),e.plan&&"план: "+esc(e.plan)].filter(Boolean).join(" · ")}</div>
+        ${e.note?`<div class="cmt">${esc(e.note)}</div>`:""}
+        <div class="meta">внёс ${esc(e._who)} · ${new Date(e._at).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div></div>
+      <div class="acts"><span class="pill s-${e.st||"plan"}">${ST[e.st||"plan"]}</span><button class="btn" onclick="openForm('${d}','${e._k}')">изменить</button></div></div>`).join("")}
+      ${list.length?"":`<div class="empty">Пока пусто</div>`}
+      <button class="btn add" onclick="openForm('${d}')">+ добавить</button></div></section>`}).join("");
+}
+function jump(d){const el=$("#d"+d);document.querySelectorAll(".dayblock.hl").forEach(x=>x.classList.remove("hl"));el.classList.add("hl");el.scrollIntoView({behavior:"smooth",block:"start"})}
+
+let FK=null;
+function openForm(date,key){
+  const e=key?JSON.parse(S[key].v):{date,kind:"Письмо",st:"plan"};FK=key||null;
+  const opt=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${k}" ${k===v?"selected":""}>${t}</option>`).join("");
+  $("#mbody").innerHTML=`<h3>${key?"Изменить":"Новое событие"}</h3>
+   <div class="row2"><label>Дата<input name="date" type="date" min="2026-12-01" max="2026-12-31" value="${esc(e.date)}"></label><label>Время<input name="time" type="time" value="${esc(e.time||"")}"></label></div>
+   <div class="row2"><label>Тип<select name="kind">${opt(Object.fromEntries(Object.keys(KINDS).map(k=>[k,k])),e.kind)}</select></label><label>Статус<select name="st">${opt(ST,e.st)}</select></label></div>
+   <label>Что (тема письма, название эфира, задача)<input name="title" value="${esc(e.title||"")}"></label>
+   <label>Кому (сегмент, отдел, аудитория)<input name="seg" value="${esc(e.seg||"")}"></label>
+   <div class="row2"><label>Кто отвечает<input name="owner" value="${esc(e.owner||"")}"></label><label>План (заявок, ₽, человек)<input name="plan" value="${esc(e.plan||"")}"></label></div>
+   <label>Комментарий<textarea name="note" rows="3">${esc(e.note||"")}</textarea></label>
+   <div class="mbtn"><button class="btn pri" onclick="submitForm()">Сохранить</button><button class="btn" onclick="closeForm()">Отмена</button>${key?`<button class="btn bad" onclick="delItem()">Удалить</button>`:""}</div>`;
+  $("#merr").textContent="";$("#modal").hidden=false;$("#mbody [name=title]").focus();
+}
+function closeForm(){$("#modal").hidden=true;FK=null}
+function submitForm(){
+  const o={};$("#mbody").querySelectorAll("[name]").forEach(x=>o[x.name]=x.value.trim());
+  if(!o.title){$("#merr").textContent="Напишите, что это за событие";return}
+  if(!o.date||o.date<"2026-12-01"||o.date>"2026-12-31"){$("#merr").textContent="Дата должна быть в декабре 2026";return}
+  save(FK||("e:"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),JSON.stringify(o));closeForm();jump(o.date);
+}
+function delItem(){if(!confirm("Удалить событие из календаря?"))return;save(FK,JSON.stringify({deleted:true}));closeForm()}
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeForm()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeForm()});
+
+function whoName(){return $("#who").value==="Другой"?($("#whoOther").value.trim()||"Другой"):$("#who").value}
+async function load(){
+  try{const r=await fetch(API+"?select=letter_key,body,who,at&letter_key=like."+encodeURIComponent(P+"*")+"&order=at.asc",{headers:H});
+    if(!r.ok)throw 0;const rows=await r.json();S={};rows.forEach(x=>S[x.letter_key.slice(P.length)]={v:x.body,who:x.who,at:x.at});
+    $("#sync").textContent="общий календарь ✓ "+new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+  }catch(e){$("#sync").textContent="нет связи с базой, обновите страницу"}
+  render();
+}
+async function save(k,v){
+  const who=whoName();S[k]={v,who,at:new Date().toISOString()};render();
+  try{const r=await fetch(API,{method:"POST",headers:{...H,Prefer:"return=minimal"},body:JSON.stringify({letter_key:P+k,body:v,who})});if(!r.ok)throw 0;$("#sync").textContent="сохранено ✓"}
+  catch(e){$("#sync").textContent="⚠ не сохранилось, проверьте интернет и повторите"}
+}
+const WHO=["Ильдар","Директор по базе (Claude)","Регина","Отдел продаж","Маркетолог","Другой"];
+let me="Ильдар";try{me=localStorage.getItem("dec26who")||me}catch(e){}
+$("#who").innerHTML=WHO.map(w=>`<option ${w===me?"selected":""}>${w}</option>`).join("");
+let other="";try{other=localStorage.getItem("dec26whoOther")||""}catch(e){}
+$("#whoOther").value=other;$("#whoOther").hidden=$("#who").value!=="Другой";
+$("#who").onchange=()=>{$("#whoOther").hidden=$("#who").value!=="Другой";try{localStorage.setItem("dec26who",$("#who").value)}catch(e){}};
+$("#whoOther").oninput=()=>{try{localStorage.setItem("dec26whoOther",$("#whoOther").value)}catch(e){}};
+render();load();setInterval(load,60000);
+</script>
+</body>
+</html>

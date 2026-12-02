@@ -54,6 +54,16 @@ select.st{font:inherit;font-size:13px;border:1px solid var(--line);border-radius
 svg text{fill:var(--mut);font-size:11px}
 .legend{font-size:12px;color:var(--mut);display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
 .note{font-size:13px;color:var(--mut)}
+.btn,.addbar button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;margin:2px 4px 2px 0}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)} .btn.bad{color:var(--bad)}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:9;overflow:auto}
+#modal[hidden]{display:none}
+.mbox{background:var(--card);border-radius:14px;padding:16px;width:100%;max-width:480px;border:1px solid var(--line)}
+.mbox h3{margin:0 0 10px}
+.mbox label{display:block;font-size:12px;color:var(--mut);margin-bottom:8px}
+.mbox input:not([type=checkbox]),.mbox select,.mbox textarea{display:block;width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-top:3px}
+.mbox .chk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink)}
+.mbtn{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .gantt{display:grid;grid-template-columns:minmax(120px,240px) 1fr;gap:4px 10px;align-items:center}
 .gl{font-size:13px;line-height:1.25}.gt{border-bottom:1px dashed var(--line)}
 @media(max-width:760px){.gantt{grid-template-columns:96px 1fr}.gl{font-size:11px}.gl .note{display:none}}
@@ -63,12 +73,13 @@ svg text{fill:var(--mut);font-size:11px}
 <div class="wrap">
 <header>
   <div><h1 id="ttl">Пульт декабря</h1><div class="sub" id="ver"></div></div>
-  <div class="who">Я: <select id="who"></select> <span class="sync" id="sync">…</span></div>
+  <div class="who">Я: <select id="who"></select> <span class="sync" id="sync">…</span> · <a href="kalendar.html" style="color:inherit;font-weight:600">📅 Пустой календарь для команды</a></div>
 </header>
 <div class="kpis" id="kpis"></div>
 <nav id="nav"></nav>
 <main id="main"></main>
 </div>
+<div id="modal" hidden><div class="mbox"><div id="mbody"></div><div id="merr" style="color:var(--bad);font-size:13px;margin-top:6px"></div></div></div>
 <script src="data.js"></script>
 <script src="facts.js"></script>
 <script>
@@ -95,17 +106,29 @@ const human=s=>{const d=D(s);return d.getDate()+" "+MN[d.getMonth()]+", "+DN[d.g
 const short=s=>{const d=D(s);return String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")};
 const dmToIso=dm=>{const[d,m]=dm.split(".").map(Number);return (m===1?"2027":"2026")+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0")};
 const TODAY=(()=>{const t=iso(new Date());return t<META.start?META.start:t})();
-const ACT=Object.fromEntries(ACTS.map(a=>[a.id,a]));
-const COLORS={"решение":"#868e96","прозвон":"#1c7ed6","база":"#2f9e44","b2b":"#7048e8","эфир":"#e8590c","акция":"#d6336c","вебинар":"#f08c00","лидмагнит":"#0ca678","директ":"#fab005","запуск":"#0b7285"};
-
-// ===== подготовка: свои пункты + обратный отсчёт по письмам =====
-const PREP=[];
-ACTS.forEach(a=>(a.prep||[]).forEach((p,i)=>{const m=p.match(/^(\d\d\.\d\d)\s*—\s*(.+)$/);if(!m)return;
-  PREP.push({key:"p:"+a.id+":"+i,due:dmToIso(m[1]),text:m[2],act:a.id,who:a.who})}));
-MAILS.forEach((m,i)=>{m.key="m:"+m.date+":"+m.time.replace(":","")+":"+m.act;
-  [[-5,"Текст письма",m.who],[-3,"Сборка черновика в GetCourse",m.who],[-2,"Тестовое письмо и проверка ссылок",m.who],[-1,"«Да» Ильдара на отправку","Ильдар"]].forEach(([d,t,w],j)=>{
-    PREP.push({key:"pm:"+m.key+":"+j,due:prevWork(add(m.date,d)),text:t+": «"+m.topic+"» ("+short(m.date)+")",act:m.act,who:w,mail:m.key})})});
-PREP.sort((a,b)=>a.due.localeCompare(b.due));
+const COLORS={"решение":"#868e96","прозвон":"#1c7ed6","база":"#2f9e44","b2b":"#7048e8","эфир":"#e8590c","акция":"#d6336c","вебинар":"#f08c00","лидмагнит":"#0ca678","директ":"#fab005","запуск":"#0b7285","задача":"#495057"};
+const KINDS=Object.keys(COLORS);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const B={ACTS:clone(ACTS),MAILS:clone(MAILS),CALLS:clone(CALLS)};
+const J=k=>{try{return S[k]?JSON.parse(S[k].v):null}catch(e){return null}};
+let ACT={},PREP=[];
+const added=t=>Object.keys(S).filter(k=>k.startsWith("add:"+t+":")).map(k=>{const o=J(k);return o&&!o.deleted?{...o,_k:k}:null}).filter(Boolean);
+function rebuild(){
+  ACTS=B.ACTS.map(a=>{const o=J("ovr:"+a.id);return o?{...a,...o}:a}).concat(added("act").map(a=>({big:true,prep:[],...a,id:a._k}))).filter(a=>!a.deleted);
+  ACT=Object.fromEntries(ACTS.map(a=>[a.id,a]));
+  const live=id=>!id||(ACT[id]&&ACT[id].start);
+  MAILS=B.MAILS.concat(added("mail")).filter(m=>live(m.act)&&m.date);
+  CALLS=B.CALLS.concat(added("call")).filter(c=>live(c.act)&&c.from);
+  PREP=[];
+  ACTS.filter(a=>a.start).forEach(a=>(a.prep||[]).forEach((p,i)=>{const m=p.match(/^(\d\d\.\d\d)\s*—\s*(.+)$/);if(!m)return;
+    PREP.push({key:"p:"+a.id+":"+i,due:dmToIso(m[1]),text:m[2],act:a.id,who:a.who})}));
+  MAILS.forEach(m=>{m.key=m._k||("m:"+m.date+":"+m.time.replace(":","")+":"+m.act);
+    [[-5,"Текст письма",m.who],[-3,"Сборка черновика в GetCourse",m.who],[-2,"Тестовое письмо и проверка ссылок",m.who],[-1,"«Да» Ильдара на отправку","Ильдар"]].forEach(([d,t,w],j)=>{
+      PREP.push({key:"pm:"+m.key+":"+j,due:prevWork(add(m.date,d)),text:t+": «"+m.topic+"» ("+short(m.date)+")",act:m.act,who:w,mail:m.key})})});
+  added("prep").filter(p=>live(p.act)).forEach(p=>PREP.push({key:p._k+":done",due:p.due,text:p.text,act:p.act,who:p.who,_k:p._k}));
+  PREP.sort((a,b)=>a.due.localeCompare(b.due));
+}
+const actName=id=>ACT[id]?.name||"";
 const isDone=k=>S[k]&&S[k].v==="1";
 const mailSt=m=>(S["st:"+m.key]&&S["st:"+m.key].v)||m.st;
 
@@ -115,18 +138,20 @@ const W=d=>DAY_WEIGHT[d]??(isWE(d)?0.3:1);
 const WSUM=DEC.reduce((s,d)=>s+W(d),0);
 const APPS=STREAMS.reduce((s,x)=>s+x.apps,0);
 const planTo=(d,total)=>DEC.filter(x=>x<=d).reduce((s,x)=>s+W(x),0)/WSUM*total;
-const factTo=(d,f)=>Object.entries(F.days).filter(([k])=>k>="2026-12-01"&&k<=d).reduce((s,[,v])=>s+(v[f]||0),0);
+const dayData=d=>J("day:"+d)||{};
+const factDay=(d,f)=>{const m=dayData(d);if(f==="apps"&&m.apps!==undefined&&m.apps!=="")return +m.apps;if(f==="pay"&&m.pay!==undefined&&m.pay!=="")return +m.pay;return (F.days[d]||{})[f]||0};
+const factTo=(d,f)=>DEC.filter(k=>k<=d).reduce((s,k)=>s+factDay(k,f),0);
 
 // ===== синхронизация =====
 async function load(){
   try{const r=await fetch(SB+"?select=letter_key,body,who,at&letter_key=like."+encodeURIComponent(P)+"*&order=at.asc",{headers:H});
     if(!r.ok)throw 0;const rows=await r.json();S={};rows.forEach(x=>{S[x.letter_key.slice(P.length)]={v:x.body,who:x.who,at:x.at}});
-    $("#sync").textContent="общие отметки ✓";try{localStorage.setItem("dec26S",JSON.stringify(S))}catch(e){}
-  }catch(e){try{S=JSON.parse(localStorage.getItem("dec26S")||"{}")}catch(_){S={}}$("#sync").textContent="нет связи с базой, отметки локально"}
+    rebuild();$("#sync").textContent="общие данные ✓";try{localStorage.setItem("dec26S",JSON.stringify(S))}catch(e){}
+  }catch(e){try{S=JSON.parse(localStorage.getItem("dec26S")||"{}")}catch(_){S={}}rebuild();$("#sync").textContent="нет связи с базой, отметки локально"}
   render();
 }
 async function save(k,v){
-  const who=$("#who").value||"—";S[k]={v,who,at:new Date().toISOString()};render();
+  const who=$("#who").value||"—";S[k]={v,who,at:new Date().toISOString()};rebuild();render();
   try{const r=await fetch(SB,{method:"POST",headers:{...H,"Prefer":"return=minimal"},body:JSON.stringify({letter_key:P+k,body:v,who})});if(!r.ok)throw 0;$("#sync").textContent="сохранено ✓"}
   catch(e){$("#sync").textContent="не сохранилось в базу!";try{localStorage.setItem("dec26S",JSON.stringify(S))}catch(_){}}
 }
@@ -153,24 +178,25 @@ function go(t,d){TAB=t;if(d)DAY=d;try{localStorage.setItem("dec26tab",t)}catch(e
 function big(){
   const A="2026-11-25",Z="2026-12-31",days=[];for(let d=A;d<=Z;d=add(d,1))days.push(d);
   const n=days.length,pct=d=>Math.max(0,days.indexOf(d<A?A:d>Z?Z:d))/n*100,wid=(s,e)=>(days.indexOf(e>Z?Z:e)-days.indexOf(s<A?A:s)+1)/n*100;
-  const rows=ACTS.filter(a=>a.big);
+  const rows=ACTS.filter(a=>a.big&&a.start),undated=ACTS.filter(a=>!a.start);
   const head=days.filter(d=>d===A||D(d).getDay()===1).map(d=>`<span style="position:absolute;left:${pct(d)}%;font-size:11px;color:var(--mut)">${short(d)}</span>`).join("");
   const todayLine=TODAY>=A&&TODAY<=Z?`<i style="position:absolute;left:${pct(TODAY)+50/n}%;top:0;bottom:0;border-left:2px solid var(--acc);opacity:.6"></i>`:"";
   const ms=(MILESTONES||[]).map(m=>`<i title="${esc(m.text)}" style="position:absolute;left:calc(${pct(m.date)+50/n}% - 5px);top:2px;width:10px;height:10px;background:var(--ink);transform:rotate(45deg)"></i>`).join("");
-  return `<div class="card"><h3>Декабрь крупными мазками</h3>
+  return `<div class="card"><h3 style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">Декабрь крупными мазками <button class="btn" onclick="openForm('act',{})">+ новое событие</button></h3>
   <div class="gantt"><div class="gl"></div><div class="gt" style="position:relative;height:18px">${head}</div>
    <div class="gl note">Вехи</div><div class="gt" style="position:relative;height:16px">${ms}${todayLine}</div>
-   ${rows.map(a=>{const one=a.start===a.end;return `<div class="gl" title="${esc(a.note||"")}">${esc(a.name)}<div class="note">${esc(a.who)}${a.money?" · "+mln(a.money):""}</div></div>
+   ${rows.map(a=>{const one=a.start===a.end;return `<div class="gl" title="${esc(a.note||"")}"><a href="#" onclick="event.preventDefault();editAct('${a.id}')" style="color:inherit">${esc(a.name)}</a><div class="note">${esc(a.who)}${a.money?" · "+mln(a.money):""}</div></div>
    <div class="gt" style="position:relative;height:34px;cursor:pointer" onclick="go('today','${a.start<TODAY?TODAY:a.start}')">${todayLine}${one?`<i style="position:absolute;left:calc(${pct(a.start)+50/n}% - 9px);top:8px;width:18px;height:18px;background:${COLORS[a.kind]};transform:rotate(45deg);border-radius:3px"></i><span style="position:absolute;left:calc(${pct(a.start)+50/n}% + 14px);top:8px;font-size:12px;white-space:nowrap">${short(a.start)}${a.time?" "+a.time:""}</span>`
      :`<i style="position:absolute;left:${pct(a.start)}%;width:${wid(a.start,a.end)}%;top:8px;height:18px;background:${COLORS[a.kind]};border-radius:9px;opacity:.85"></i>`}</div>`}).join("")}
   </div><div class="legend"><span><span class="dot" style="background:var(--ink)"></span>вехи</span><span style="color:var(--acc)">│ сегодня</span><span>клик по полосе открывает день</span></div></div>
+  ${undated.length?`<div class="card"><h3>Дата позже (${undated.length})</h3>${undated.map(a=>`<div class="item"><span class="t"><b>${esc(a.name)}</b> <a href="#" onclick="event.preventDefault();editAct('${a.id}')">поставить дату</a><div class="m">${esc(a.note||"")}</div></span></div>`).join("")}</div>`:""}
   <div class="card"><h3>Вехи декабря</h3>${(MILESTONES||[]).map(m=>`<div class="item"><span class="t"><b>${human(m.date)}</b><div class="m">${esc(m.text)}</div></span></div>`).join("")}</div>
   <div class="card"><h3>Что это за события</h3>${rows.map(a=>`<div class="item"><span class="t"><span class="dot" style="background:${COLORS[a.kind]}"></span><b>${esc(a.name)}</b> · ${short(a.start)}${a.end!==a.start?"–"+short(a.end):""}<div class="m">${esc(a.note||"")}${a.note?" · ":""}писем ${MAILS.filter(m=>m.act===a.id).length}, списков ${CALLS.filter(c=>c.act===a.id).length}${a.apps?", заявок "+a.apps:""}</div></span></div>`).join("")}</div>`;
 }
 
 const prepRow=p=>{const late=p.due<TODAY&&!isDone(p.key);const s=S[p.key];
-  return `<label class="item ${isDone(p.key)?"done":""}"><input type="checkbox" ${isDone(p.key)?"checked":""} onchange="save('${p.key}',this.checked?'1':'0')"><span class="t">${esc(p.text)}<div class="m">${late?'<span class="tag bad">просрочено с '+short(p.due)+'</span>':""}<span class="tag">${esc(ACT[p.act]?.name||"")}</span> ${esc(p.who)}${isDone(p.key)&&s?" · отметил "+esc(s.who):""}</div></span></label>`};
-const mailRow=m=>`<div class="item"><span class="t"><b>${m.time}</b> ${esc(m.topic)}<div class="m">${esc(m.seg)} · ${esc(m.who)} · <span class="tag">${esc(ACT[m.act].name)}</span> ${stTag(mailSt(m))}</div></span></div>`;
+  return `<label class="item ${isDone(p.key)?"done":""}"><input type="checkbox" ${isDone(p.key)?"checked":""} onchange="save('${p.key}',this.checked?'1':'0')"><span class="t">${esc(p.text)}<div class="m">${late?'<span class="tag bad">просрочено с '+short(p.due)+'</span>':""}${p.act?`<span class="tag">${esc(actName(p.act))}</span> `:""}${esc(p.who||"")}${isDone(p.key)&&s?" · отметил "+esc(s.who):""}${p._k?` <a href="#" onclick="event.preventDefault();delItem('${p._k}')">удалить</a>`:""}</div></span></label>`};
+const mailRow=m=>`<div class="item"><span class="t"><b>${m.time||""}</b> ${esc(m.topic)}<div class="m">${esc(m.seg)} · ${esc(m.who)} ${m.act?`· <span class="tag">${esc(actName(m.act))}</span>`:""} ${stTag(mailSt(m))}${m._k?` <a href="#" onclick="event.preventDefault();delItem('${m._k}')">удалить</a>`:""}</div></span></div>`;
 const ST={plan:["план",""],text:["текст","w"],ready:["собрано","b"],approved:["утверждено","ok"],sent:["отправлено","ok"]};
 const stTag=s=>`<span class="tag ${ST[s]?.[1]||""}">${ST[s]?.[0]||s}</span>`;
 const callsOn=d=>CALLS.filter(c=>c.from<=d&&c.to>=d);
@@ -185,15 +211,17 @@ function today(){
   ${starts.length||ends.length?`<div class="card">${starts.map(a=>`<span class="tag ok">старт</span> ${esc(a.name)}${a.time?" в "+a.time:""} `).join("<br>")}${ends.map(a=>`<br><span class="tag bad">финал</span> ${esc(a.name)}`).join("")}</div>`:""}
   <div class="grid2">
    <div class="card"><h3>Уходит сегодня: письма (${mails.length})</h3>${mails.map(mailRow).join("")||'<div class="empty">писем нет</div>'}</div>
-   <div class="card"><h3>Прозвон сегодня (${calls.length})</h3>${calls.map(c=>`<div class="item"><span class="t"><span class="tag b">${esc(c.dept)}</span>${esc(c.list)}<div class="m">${esc(c.why)} · ${c.size?c.size+" чел.":"число посчитать"} · до ${short(c.to)}</div></span></div>`).join("")||'<div class="empty">списков нет</div>'}</div>
+   <div class="card"><h3>Прозвон сегодня (${calls.length})</h3>${calls.map(c=>`<div class="item"><span class="t"><span class="tag b">${esc(c.dept)}</span>${esc(c.list)}<div class="m">${esc(c.why||"")} · ${c.size?c.size+" чел.":"число посчитать"} · до ${short(c.to)}${c._k?` · <a href="#" onclick="event.preventDefault();delItem('${c._k}')">удалить</a>`:""}</div></span></div>`).join("")||'<div class="empty">списков нет</div>'}</div>
   </div>
   <div class="grid2">
    <div class="card"><h3>Готовим сегодня (${prep.filter(p=>isDone(p.key)).length}/${prep.length})</h3>${prep.map(prepRow).join("")||'<div class="empty">пунктов нет</div>'}${tm.length?`<div class="m note" style="margin-top:8px">Завтра уходит: ${tm.map(m=>esc(m.topic)).join(" · ")}</div>`:""}</div>
    <div class="card"><h3 style="color:${late.length?"var(--bad)":"inherit"}">Хвосты: не сделано вовремя (${late.length})</h3>${late.slice(0,30).map(prepRow).join("")||'<div class="empty">всё в срок 👍</div>'}</div>
   </div>
+  <div class="card addbar"><b>Внести в ${short(d)}:</b> <button onclick="openForm('act',{start:'${d}',end:'${d}'})">+ событие</button><button onclick="openForm('mail',{date:'${d}'})">+ письмо</button><button onclick="openForm('call',{from:'${d}',to:'${d}'})">+ прозвон</button><button onclick="openForm('prep',{due:'${d}'})">+ задача</button><button onclick="openForm('day',{date:'${d}'})">✎ факт и комментарий</button>
+   ${dayData(d).note?`<div class="note" style="margin-top:8px;white-space:pre-wrap">💬 ${esc(dayData(d).note)}</div>`:""}</div>
   <div class="card"><h3>План / факт дня</h3>${d<"2026-12-01"?'<div class="empty">Декабрь начнётся 1.12. До него — подготовка.</div>':`<table><tr><th></th><th class="r">План</th><th class="r">Факт</th></tr>
-   <tr><td>Деньги</td><td class="r">${rub(W(d)/WSUM*META.goal)}</td><td class="r">${f?rub(f.pay):"—"}</td></tr>
-   <tr><td>Горячие заявки</td><td class="r">${Math.round(W(d)/WSUM*APPS)}</td><td class="r">${f?f.apps:"—"}</td></tr>
+   <tr><td>Деньги</td><td class="r">${rub(W(d)/WSUM*META.goal)}</td><td class="r">${rub(factDay(d,"pay"))}${dayData(d).pay!==undefined&&dayData(d).pay!==""?" ✎":""}</td></tr>
+   <tr><td>Горячие заявки</td><td class="r">${Math.round(W(d)/WSUM*APPS)}</td><td class="r">${factDay(d,"apps")}${dayData(d).apps!==undefined&&dayData(d).apps!==""?" ✎":""}</td></tr>
    <tr><td>Взяли за 10 минут</td><td class="r">100%</td><td class="r">${f&&f.taken?Math.round(f.fast/f.taken*100)+"%":"—"}</td></tr></table>`}</div>`;
 }
 
@@ -237,34 +265,72 @@ function money(){
 }
 
 function acts(){
-  return ACTS.map(a=>{const ps=PREP.filter(p=>p.act===a.id),dn=ps.filter(p=>isDone(p.key)).length,late=ps.filter(p=>p.due<TODAY&&!isDone(p.key)).length,ms=MAILS.filter(m=>m.act===a.id),cs=CALLS.filter(c=>c.act===a.id);
-   return `<div class="card act" style="border-left-color:${COLORS[a.kind]}"><h3>${esc(a.name)}</h3>
-   <div class="note"><span class="tag">${a.kind}</span>${short(a.start)}${a.end!==a.start?"–"+short(a.end):""}${a.time?" "+a.time:""} · отвечает ${esc(a.who)}${a.apps?" · заявок "+a.apps:""}${a.money?" · "+mln(a.money):""} · писем ${ms.length} · списков ${cs.length}</div>
+  return `<div class="card addbar"><button onclick="openForm('act',{})">+ новое событие</button></div>`+ACTS.map(a=>{const ps=PREP.filter(p=>p.act===a.id),dn=ps.filter(p=>isDone(p.key)).length,late=ps.filter(p=>p.due<TODAY&&!isDone(p.key)).length,ms=MAILS.filter(m=>m.act===a.id),cs=CALLS.filter(c=>c.act===a.id);
+   return `<div class="card act" style="border-left-color:${COLORS[a.kind]||"#888"}"><h3 style="display:flex;justify-content:space-between;gap:8px">${esc(a.name)} <button class="btn" onclick="editAct('${a.id}')">изменить</button></h3>
+   <div class="note"><span class="tag">${a.kind}</span>${a.start?short(a.start)+(a.end&&a.end!==a.start?"–"+short(a.end):""):"дата позже"}${a.time?" "+a.time:""} · отвечает ${esc(a.who)}${a.apps?" · заявок "+a.apps:""}${a.money?" · "+mln(a.money):""} · писем ${ms.length} · списков ${cs.length}</div>
    <div class="bar"><i style="width:${ps.length?dn/ps.length*100:0}%;background:${late?"var(--bad)":"var(--ok)"}"></i></div>
    <div class="note" style="margin:4px 0">Готовность ${dn}/${ps.length}${late?` · <b style="color:var(--bad)">просрочено ${late}</b>`:""}</div>
    <details><summary class="note">Все пункты подготовки</summary>${ps.map(prepRow).join("")}</details></div>`}).join("");
 }
 
 function mails(){
-  return `<div class="card"><h3>Письма декабря (${MAILS.length}) · одно письмо в день на адрес</h3><div class="tw"><table><tr><th>Дата</th><th>Тема</th><th>Сегмент</th><th>Активность</th><th>Статус</th></tr>
-  ${MAILS.map(m=>{const s=S["st:"+m.key];return `<tr><td class="r">${short(m.date)} ${DN[wd(m.date)]}<br><span class="note">${m.time}</span></td><td>${esc(m.topic)}</td><td>${esc(m.seg)}</td><td>${esc(ACT[m.act].name)}</td>
+  return `<div class="card"><h3 style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">Письма декабря (${MAILS.length}) <button class="btn" onclick="openForm('mail',{})">+ письмо</button></h3><div class="tw"><table><tr><th>Дата</th><th>Тема</th><th>Сегмент</th><th>Активность</th><th>Статус</th></tr>
+  ${MAILS.slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(m=>{const s=S["st:"+m.key];return `<tr><td class="r">${short(m.date)} ${DN[wd(m.date)]}<br><span class="note">${m.time}</span></td><td>${esc(m.topic)}</td><td>${esc(m.seg)}</td><td>${esc(actName(m.act))}${m._k?` <a href="#" onclick="event.preventDefault();delItem('${m._k}')">удалить</a>`:""}</td>
   <td><select class="st" onchange="save('st:${m.key}',this.value)">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${mailSt(m)===k?"selected":""}>${v[0]}</option>`).join("")}</select>${s?`<div class="note">${esc(s.who)}</div>`:""}</td></tr>`}).join("")}</table></div>
   <p class="note">Для каждого письма пульт сам ставит подготовку: Д-5 текст, Д-3 сборка, Д-2 тест, Д-1 «да» Ильдара (на выходные — в пятницу). Отправка на реальный сегмент — только после «да».</p></div>`;
 }
 function calls(){
-  return `<div class="card"><h3>Списки на прозвон</h3><div class="tw"><table><tr><th>Когда</th><th>Отдел</th><th>Список</th><th>Зачем</th><th class="r">Людей</th></tr>
-  ${CALLS.map(c=>`<tr><td class="r">${short(c.from)}${c.to!==c.from?"–"+short(c.to):""}</td><td><span class="tag b">${esc(c.dept)}</span></td><td>${esc(c.list)}<div class="note">${esc(ACT[c.act].name)}</div></td><td>${esc(c.why)}</td><td class="r">${c.size||"посчитать"}</td></tr>`).join("")}</table></div>
+  return `<div class="card"><h3 style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">Списки на прозвон <button class="btn" onclick="openForm('call',{})">+ прозвон</button></h3><div class="tw"><table><tr><th>Когда</th><th>Отдел</th><th>Список</th><th>Зачем</th><th class="r">Людей</th></tr>
+  ${CALLS.map(c=>`<tr><td class="r">${short(c.from)}${c.to!==c.from?"–"+short(c.to):""}</td><td><span class="tag b">${esc(c.dept)}</span></td><td>${esc(c.list)}<div class="note">${esc(actName(c.act))}${c._k?` · <a href="#" onclick="event.preventDefault();delItem('${c._k}')">удалить</a>`:""}</div></td><td>${esc(c.why||"")}</td><td class="r">${c.size||"посчитать"}</td></tr>`).join("")}</table></div>
   <p class="note">Сами списки с контактами лежат в GetCourse и amoCRM, сюда не выкладываются. Здесь только название, срок, отдел и число людей.</p></div>`;
 }
+
+// ===== внесение данных =====
+const FORMS={
+ act:{t:"Событие",f:[["name","Название","text"],["kind","Тип","sel",KINDS],["start","Старт","date"],["end","Финал","date"],["later","Дата позже","chk"],["time","Время","text"],["who","Ответственный","text"],["note","Что это / комментарий","area"],["apps","Заявок, план","num"]]},
+ mail:{t:"Письмо",f:[["date","Дата","date"],["time","Время","text"],["topic","Тема","text"],["seg","Кому (сегмент)","text"],["who","Ответственный","text"],["act","Событие","act"]]},
+ call:{t:"Прозвон",f:[["from","С","date"],["to","По","date"],["dept","Отдел","sel",["ОП1","ОП2","ОП1+ОП2","РОП+ОП2","РОП"]],["list","Список","text"],["why","Зачем","text"],["size","Людей","num"],["act","Событие","act"]]},
+ prep:{t:"Задача подготовки",f:[["due","Срок","date"],["text","Что сделать","text"],["who","Ответственный","text"],["act","Событие","act"]]},
+ day:{t:"Факт и комментарий дня",f:[["apps","Горячих заявок (факт, если вносите вручную)","num"],["pay","Денег, ₽ (факт, если вносите вручную)","num"],["note","Комментарий команды","area"]]}
+};
+let FK=null;
+function openForm(type,v,key){FK={type,key};const F_=FORMS[type];v=v||{};
+  const fld=([n,l,t,opt])=>{const val=v[n]??"";
+    if(t==="sel")return `<label>${l}<select name="${n}">${opt.map(o=>`<option ${o===val?"selected":""}>${o}</option>`).join("")}</select></label>`;
+    if(t==="act")return `<label>${l}<select name="${n}"><option value="">— без события —</option>${ACTS.map(a=>`<option value="${a.id}" ${a.id===val?"selected":""}>${esc(a.name)}</option>`).join("")}</select></label>`;
+    if(t==="chk")return `<label class="chk"><input type="checkbox" name="${n}" ${v.start===""&&key?"checked":""}> ${l}</label>`;
+    if(t==="area")return `<label>${l}<textarea name="${n}" rows="3">${esc(val)}</textarea></label>`;
+    return `<label>${l}<input name="${n}" type="${t==="num"?"number":t}" value="${esc(val)}"></label>`};
+  $("#mbody").innerHTML=`<h3>${key?"Изменить":"Новое"}: ${F_.t.toLowerCase()}${type==="day"?" "+short(v.date):""}</h3>${F_.f.map(fld).join("")}
+   <div class="mbtn"><button class="btn pri" onclick="submitForm()">Сохранить</button><button class="btn" onclick="closeForm()">Отмена</button>${key&&type==="act"?`<button class="btn bad" onclick="delAct()">Удалить событие</button>`:""}</div>`;
+  $("#modal").dataset.date=v.date||"";$("#modal").hidden=false;}
+function closeForm(){$("#modal").hidden=true;FK=null}
+function submitForm(){const o={};$("#mbody").querySelectorAll("[name]").forEach(e=>{o[e.name]=e.type==="checkbox"?e.checked:e.value.trim()});
+  const{type,key}=FK;
+  if(type==="day"){save("day:"+$("#modal").dataset.date,JSON.stringify(o));closeForm();return}
+  if(type==="act"){if(!o.name){alertBox("Нужно название");return}
+    if(o.later){o.start="";o.end=""}else{if(!o.start){alertBox("Нужна дата старта или галочка «Дата позже»");return}if(!o.end||o.end<o.start)o.end=o.start}
+    delete o.later;o.apps=+o.apps||0;
+    if(key&&!key.startsWith("add:"))save("ovr:"+key,JSON.stringify(o));else save(key||("add:act:"+Date.now().toString(36)),JSON.stringify({...(key?J(key):{}),...o}));
+    closeForm();return}
+  const need={mail:["date","topic"],call:["from","list"],prep:["due","text"]}[type];
+  if(need.some(n=>!o[n])){alertBox("Заполните: "+need.join(", "));return}
+  if(type==="call"&&(!o.to||o.to<o.from))o.to=o.from;
+  if(type==="mail")o.st="plan";
+  save("add:"+type+":"+Date.now().toString(36),JSON.stringify(o));closeForm();}
+function editAct(id){const a=ACT[id];if(!a)return;openForm("act",{...a},id)}
+function delAct(){const{key}=FK;if(key.startsWith("add:"))save(key,JSON.stringify({deleted:true}));else save("ovr:"+key,JSON.stringify({...(J("ovr:"+key)||{}),deleted:true}));closeForm()}
+function delItem(k){save(k,JSON.stringify({deleted:true}))}
+function alertBox(t){const e=$("#merr");e.textContent=t;setTimeout(()=>e.textContent="",3000)}
 
 function render(){kpis();nav();$("#main").innerHTML={big,today,cal,money,acts,mails,calls}[TAB]()}
 // ===== старт =====
 $("#ttl").textContent=META.title;$("#ver").textContent=META.version+" · обновлено "+META.updated;
-const WHO=["Ильдар","Директор по базе (Claude)","Регина","РОП Татьяна","Другой"];
+const WHO=["Ильдар","Директор по базе (Claude)","Регина","Отдел продаж","Другой"];
 $("#who").innerHTML=WHO.map(w=>`<option>${w}</option>`).join("");
 try{const w=localStorage.getItem("dec26who");if(w)$("#who").value=w;const t=localStorage.getItem("dec26tab");if(t)TAB=t}catch(e){}
 $("#who").onchange=e=>{try{localStorage.setItem("dec26who",e.target.value)}catch(_){}};
-render();load();
+rebuild();render();load();
 </script>
 </body>
 </html>
