@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Календарь декабря АСД</title>
+<title>Маркетинг декабря АСД</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
@@ -75,6 +75,9 @@ h1 b{background:var(--yellow);color:var(--on-yellow);padding:0 .18em;border-radi
 .mbox label{display:block;font-size:12px;color:var(--muted);margin-bottom:8px}
 .mbox input,.mbox select,.mbox textarea{display:block;width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-top:3px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:1fr 1fr 90px;gap:8px}
+.btn.big{font-size:15px;padding:7px 16px;font-weight:600}
+@media (max-width:480px){.row3{grid-template-columns:1fr 1fr}}
 .mbtn{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 #merr{color:var(--red);font-size:13px;margin-top:6px;min-height:1em}
 @media (max-width:640px){.dayblock{grid-template-columns:1fr;gap:8px}.item{grid-template-columns:46px 1fr}.acts{grid-column:2;justify-content:flex-start}}
@@ -84,13 +87,13 @@ h1 b{background:var(--yellow);color:var(--on-yellow);padding:0 .18em;border-radi
 <div class="wrap">
 <header>
   <div class="eyebrow">Академия Сметного Дела · декабрь 2026</div>
-  <h1>Календарь <b>декабря</b></h1>
-  <p class="sub">Пустой календарь для команды, как календарь писем ноября. Нажмите «+ добавить» у нужного дня и внесите событие: письмо, эфир, вебинар, прозвон, акцию или задачу. Записи сохраняются сразу и видны всем, у кого есть ссылка.</p>
+  <h1>Маркетинг <b>декабря</b></h1>
+  <p class="sub">Календарь маркетинга на декабрь 2026. Пока пустой: добавляйте мероприятия кнопкой «+ событие» или «+ добавить» у нужного дня и выбирайте тип. Если мероприятие идёт несколько дней, укажите дату окончания. Записи сохраняются сразу и видны всем, у кого есть ссылка.</p>
   <div class="bar">
     <label>Кто вносит: <select id="who"></select></label>
     <input id="whoOther" placeholder="Ваше имя" hidden>
     <span id="sync">загрузка…</span>
-    <a href="./">← Пульт декабря</a>
+    <button class="btn pri big" onclick="openForm(TODAY>='2026-12-01'&&TODAY<='2026-12-31'?TODAY:'2026-12-01')">+ событие</button>
   </div>
   <div class="legend" id="legend"></div>
 </header>
@@ -108,13 +111,14 @@ const P="dec26cal:";
 const H={apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const KINDS={"Письмо":"#2f9e44","Эфир":"#e8590c","Вебинар в записи":"#f08c00","Мастер-класс":"#c2255c","Прозвон":"#1c7ed6","Акция":"#d6336c","Реклама":"#b08900","Задача":"#495057","Другое":"#868e96"};
+const KINDS={"Мероприятие":"#0b7285","Акция":"#d6336c","Живой эфир":"#e8590c","Вебинар в записи":"#f08c00","Мастер-класс":"#c2255c","Письмо":"#2f9e44","Прозвон":"#1c7ed6","Реклама":"#b08900","Лид-магнит":"#0ca678","Соцсети":"#7048e8","Задача":"#495057","Другое":"#868e96"};
 const ST={plan:"план",work:"в работе",check:"на проверке",wait:"ждёт «да»",ok:"готово / отправлено"};
 const WD=["вс","пн","вт","ср","чт","пт","сб"];
 const WDL=["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"];
 const DAYS=[...Array(31)].map((_,i)=>"2026-12-"+String(i+1).padStart(2,"0"));
 const pad=n=>String(n).padStart(2,"0");
 const now=new Date(),TODAY=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
+const sh=d=>d.slice(8)+"."+d.slice(5,7);
 const dow=d=>new Date(d+"T12:00:00").getDay();
 let S={}; // key -> {v,who,at}
 
@@ -123,14 +127,14 @@ function items(){
     .filter(Boolean).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
 }
 function render(){
-  const all=items(),by={};all.forEach(e=>(by[e.date]=by[e.date]||[]).push(e));
+  const all=items(),by={};all.forEach(e=>DAYS.filter(d=>d>=e.date&&d<=(e.end&&e.end>e.date?e.end:e.date)).forEach(d=>(by[d]=by[d]||[]).push(e)));
   $("#legend").innerHTML=Object.entries(KINDS).map(([k,c])=>`<span class="kind" style="background:${c}">${k}</span>`).join(" ")+" "+Object.entries(ST).map(([k,t])=>`<span class="pill s-${k}">${t}</span>`).join(" ");
   $("#days").innerHTML=DAYS.map(d=>{const w=dow(d);return `<button class="day ${w===0||w===6?"we":""} ${d===TODAY?"today":""}" onclick="jump('${d}')"><span class="wd">${WD[w]}</span><span class="n">${+d.slice(8)}</span><span class="dots">${(by[d]||[]).map(e=>`<i style="background:${KINDS[e.kind]||"#888"}"></i>`).join("")}</span></button>`}).join("");
   $("#agenda").innerHTML=DAYS.map(d=>{const w=dow(d),list=by[d]||[];
     return `<section class="dayblock ${w===0||w===6?"we":""}" id="d${d}"><div class="dh"><div class="d">${+d.slice(8)} дек</div><div class="w">${WDL[w]}</div></div>
-    <div class="items">${list.map(e=>`<div class="item"><div class="t">${esc(e.time||"—")}</div>
+    <div class="items">${list.map(e=>`<div class="item"><div class="t">${d===e.date?esc(e.time||"—"):"↳"}</div>
       <div class="what"><span class="kind" style="background:${KINDS[e.kind]||"#888"}">${esc(e.kind)}</span> <b>${esc(e.title)}</b>
-        <div class="meta">${[e.seg&&"кому: "+esc(e.seg),e.owner&&"отвечает: "+esc(e.owner),e.plan&&"план: "+esc(e.plan)].filter(Boolean).join(" · ")}</div>
+        <div class="meta">${[e.end&&e.end>e.date&&("📆 "+sh(e.date)+"–"+sh(e.end)+(d!==e.date?", идёт":"")),e.seg&&"кому: "+esc(e.seg),e.owner&&"отвечает: "+esc(e.owner),e.plan&&"план: "+esc(e.plan)].filter(Boolean).join(" · ")}</div>
         ${e.note?`<div class="cmt">${esc(e.note)}</div>`:""}
         <div class="meta">внёс ${esc(e._who)} · ${new Date(e._at).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div></div>
       <div class="acts"><span class="pill s-${e.st||"plan"}">${ST[e.st||"plan"]}</span><button class="btn" onclick="openForm('${d}','${e._k}')">изменить</button></div></div>`).join("")}
@@ -141,12 +145,12 @@ function jump(d){const el=$("#d"+d);document.querySelectorAll(".dayblock.hl").fo
 
 let FK=null;
 function openForm(date,key){
-  const e=key?JSON.parse(S[key].v):{date,kind:"Письмо",st:"plan"};FK=key||null;
+  const e=key?JSON.parse(S[key].v):{date,kind:"Мероприятие",st:"plan"};FK=key||null;
   const opt=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${k}" ${k===v?"selected":""}>${t}</option>`).join("");
   $("#mbody").innerHTML=`<h3>${key?"Изменить":"Новое событие"}</h3>
-   <div class="row2"><label>Дата<input name="date" type="date" min="2026-12-01" max="2026-12-31" value="${esc(e.date)}"></label><label>Время<input name="time" type="time" value="${esc(e.time||"")}"></label></div>
+   <div class="row3"><label>Дата<input name="date" type="date" min="2026-12-01" max="2026-12-31" value="${esc(e.date)}"></label><label>По (если несколько дней)<input name="end" type="date" min="2026-12-01" max="2026-12-31" value="${esc(e.end||"")}"></label><label>Время<input name="time" type="time" value="${esc(e.time||"")}"></label></div>
    <div class="row2"><label>Тип<select name="kind">${opt(Object.fromEntries(Object.keys(KINDS).map(k=>[k,k])),e.kind)}</select></label><label>Статус<select name="st">${opt(ST,e.st)}</select></label></div>
-   <label>Что (тема письма, название эфира, задача)<input name="title" value="${esc(e.title||"")}"></label>
+   <label>Название (мероприятие, тема письма, задача)<input name="title" value="${esc(e.title||"")}"></label>
    <label>Кому (сегмент, отдел, аудитория)<input name="seg" value="${esc(e.seg||"")}"></label>
    <div class="row2"><label>Кто отвечает<input name="owner" value="${esc(e.owner||"")}"></label><label>План (заявок, ₽, человек)<input name="plan" value="${esc(e.plan||"")}"></label></div>
    <label>Комментарий<textarea name="note" rows="3">${esc(e.note||"")}</textarea></label>
@@ -158,6 +162,7 @@ function submitForm(){
   const o={};$("#mbody").querySelectorAll("[name]").forEach(x=>o[x.name]=x.value.trim());
   if(!o.title){$("#merr").textContent="Напишите, что это за событие";return}
   if(!o.date||o.date<"2026-12-01"||o.date>"2026-12-31"){$("#merr").textContent="Дата должна быть в декабре 2026";return}
+  if(o.end&&o.end<=o.date)o.end="";
   save(FK||("e:"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),JSON.stringify(o));closeForm();jump(o.date);
 }
 function delItem(){if(!confirm("Удалить событие из календаря?"))return;save(FK,JSON.stringify({deleted:true}));closeForm()}
