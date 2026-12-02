@@ -80,6 +80,18 @@ h1 b{background:var(--yellow);color:var(--on-yellow);padding:0 .18em;border-radi
 @media (max-width:480px){.row3{grid-template-columns:1fr 1fr}}
 .mbtn{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 #merr{color:var(--red);font-size:13px;margin-top:6px;min-height:1em}
+.top{display:grid;grid-template-columns:1fr 330px;gap:20px;align-items:start}
+.ideas{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px;max-height:520px;overflow:auto}
+.ih{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ideas textarea{width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+.stickers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.st{color:#2b2b2b;border-radius:4px 4px 12px 4px;padding:8px 9px;font-size:13px;line-height:1.35;box-shadow:0 2px 5px rgba(0,0,0,.12);display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}
+.st:nth-child(4n+1){background:#fff3a3;transform:rotate(-1deg)} .st:nth-child(4n+2){background:#ffd6e5;transform:rotate(.8deg)} .st:nth-child(4n+3){background:#d3ecff;transform:rotate(-.6deg)} .st:nth-child(4n){background:#d6f5d6;transform:rotate(1deg)}
+.st .sm{font-size:11px;color:#6b6a64}
+.st .sb{display:flex;gap:4px;justify-content:space-between;align-items:center}
+.st button{all:unset;cursor:pointer;font-size:12px;font-weight:600;padding:2px 6px;border-radius:5px;background:rgba(0,0,0,.08)}
+.st button:hover{background:rgba(0,0,0,.16)}
+@media (max-width:860px){.top{grid-template-columns:1fr}.ideas{max-height:none}}
 .views{display:flex;gap:6px;flex-wrap:wrap}
 .vbtn{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}
 .vbtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -101,7 +113,7 @@ h1 b{background:var(--yellow);color:var(--on-yellow);padding:0 .18em;border-radi
 </head>
 <body>
 <div class="wrap">
-<header>
+<div class="top"><header>
   <div class="eyebrow">Академия Сметного Дела · декабрь 2026</div>
   <h1>Маркетинг <b>декабря</b></h1>
   <p class="sub">Календарь маркетинга на декабрь 2026. Пока пустой: добавляйте мероприятия кнопкой «+ событие» или «+ добавить» у нужного дня и выбирайте тип. Если мероприятие идёт несколько дней, укажите дату окончания. Записи сохраняются сразу и видны всем, у кого есть ссылка.</p>
@@ -113,6 +125,9 @@ h1 b{background:var(--yellow);color:var(--on-yellow);padding:0 .18em;border-radi
   </div>
   <div class="legend" id="legend"></div>
 </header>
+<aside class="ideas"><div class="ih"><b>💡 Идеи для календаря</b> <button class="btn" onclick="newIdea()">+ идея</button></div>
+  <div id="ideaNew" hidden><textarea id="ideaText" rows="2" placeholder="Что хотим провести или сделать"></textarea><div class="mbtn"><button class="btn pri" onclick="addIdea()">Приклеить</button><button class="btn" onclick="$('#ideaNew').hidden=true">Отмена</button></div></div>
+  <div class="stickers" id="stickers"></div></aside></div>
 
 <div class="views"><button class="vbtn" data-v="grid" onclick="setView('grid')">Календарь · 7 дней</button><button class="vbtn" data-v="list" onclick="setView('list')">Список по дням</button></div>
 <div id="gridWrap"><div class="gscroll"><div class="grid" id="grid"></div></div></div>
@@ -141,10 +156,11 @@ const dow=d=>new Date(d+"T12:00:00").getDay();
 let S={}; // key -> {v,who,at}
 
 function items(){
-  return Object.entries(S).map(([k,r])=>{try{const o=JSON.parse(r.v);return o&&!o.deleted?{...o,_k:k,_who:r.who,_at:r.at}:null}catch(e){return null}})
+  return Object.entries(S).filter(([k])=>k.startsWith("e:")).map(([k,r])=>{try{const o=JSON.parse(r.v);return o&&!o.deleted?{...o,_k:k,_who:r.who,_at:r.at}:null}catch(e){return null}})
     .filter(Boolean).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
 }
 function render(){
+  renderIdeas();
   const all=items(),by={};all.forEach(e=>DAYS.filter(d=>d>=e.date&&d<=(e.end&&e.end>e.date?e.end:e.date)).forEach(d=>(by[d]=by[d]||[]).push(e)));
   $("#legend").innerHTML=Object.entries(KINDS).map(([k,c])=>`<span class="kind" style="background:${c}">${k}</span>`).join(" ")+" "+Object.entries(ST).map(([k,t])=>`<span class="pill s-${k}">${t}</span>`).join(" ");
   const MON=["2026-11-30","2026-12-07","2026-12-14","2026-12-21","2026-12-28"];
@@ -164,11 +180,20 @@ function render(){
       ${list.length?"":`<div class="empty">Пока пусто</div>`}
       <button class="btn add" onclick="openForm('${d}')">+ добавить</button></div></section>`}).join("");
 }
+function ideas(){return Object.entries(S).filter(([k])=>k.startsWith("i:")).map(([k,r])=>{try{const o=JSON.parse(r.v);return o&&!o.deleted?{...o,_k:k,_who:r.who,_at:r.at}:null}catch(e){return null}}).filter(Boolean).sort((a,b)=>a._at.localeCompare(b._at))}
+function renderIdeas(){const L=ideas();
+  $("#stickers").innerHTML=L.length?L.map(i=>`<div class="st"><div>${esc(i.text)}</div><div class="sm">${i.kind?esc(i.kind)+" · ":""}${i.when?esc(i.when)+" · ":""}${esc(i._who)}</div>
+    <div class="sb"><button onclick="ideaToCal('${i._k}')" title="Открыть форму события с этим текстом">→ в календарь</button><button onclick="delIdea('${i._k}')" title="Убрать стикер">✕</button></div></div>`).join(""):`<div class="empty" style="grid-column:1/-1">Стикеров нет. Нажмите «+ идея».</div>`}
+function newIdea(){$("#ideaNew").hidden=false;$("#ideaText").focus()}
+function addIdea(){const t=$("#ideaText").value.trim();if(!t)return;save("i:"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),JSON.stringify({text:t}));$("#ideaText").value="";$("#ideaNew").hidden=true}
+function delIdea(k){if(!confirm("Убрать стикер?"))return;save(k,JSON.stringify({deleted:true}))}
+let FROMIDEA=null;
+function ideaToCal(k){const i=JSON.parse(S[k].v);openForm(i.date||(TODAY>="2026-12-01"&&TODAY<="2026-12-31"?TODAY:"2026-12-01"),null,{title:i.title||i.text,kind:i.kind||"Мероприятие",time:i.time||"",end:i.end||"",owner:i.owner||"",note:i.title?i.text:""});FROMIDEA=k}
 function jump(d){const el=$("#d"+d);document.querySelectorAll(".dayblock.hl").forEach(x=>x.classList.remove("hl"));el.classList.add("hl");el.scrollIntoView({behavior:"smooth",block:"start"})}
 
 let FK=null;
-function openForm(date,key){
-  const e=key?JSON.parse(S[key].v):{date,kind:"Мероприятие",st:"plan"};FK=key||null;
+function openForm(date,key,pre){
+  const e=key?JSON.parse(S[key].v):{date,kind:"Мероприятие",st:"plan",...(pre||{})};FK=key||null;FROMIDEA=null;
   const opt=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${k}" ${k===v?"selected":""}>${t}</option>`).join("");
   $("#mbody").innerHTML=`<h3>${key?"Изменить":"Новое событие"}</h3>
    <div class="row3"><label>Дата<input name="date" type="date" min="2026-12-01" max="2026-12-31" value="${esc(e.date)}"></label><label>По (если несколько дней)<input name="end" type="date" min="2026-12-01" max="2026-12-31" value="${esc(e.end||"")}"></label><label>Время<input name="time" type="time" value="${esc(e.time||"")}"></label></div>
@@ -180,13 +205,13 @@ function openForm(date,key){
    <div class="mbtn"><button class="btn pri" onclick="submitForm()">Сохранить</button><button class="btn" onclick="closeForm()">Отмена</button>${key?`<button class="btn bad" onclick="delItem()">Удалить</button>`:""}</div>`;
   $("#merr").textContent="";$("#modal").hidden=false;$("#mbody [name=title]").focus();
 }
-function closeForm(){$("#modal").hidden=true;FK=null}
+function closeForm(){$("#modal").hidden=true;FK=null;FROMIDEA=null}
 function submitForm(){
   const o={};$("#mbody").querySelectorAll("[name]").forEach(x=>o[x.name]=x.value.trim());
   if(!o.title){$("#merr").textContent="Напишите, что это за событие";return}
   if(!o.date||o.date<"2026-12-01"||o.date>"2026-12-31"){$("#merr").textContent="Дата должна быть в декабре 2026";return}
   if(o.end&&o.end<=o.date)o.end="";
-  save(FK||("e:"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),JSON.stringify(o));closeForm();if(VIEW==="list")jump(o.date);
+  const fi=FROMIDEA;save(FK||("e:"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),JSON.stringify(o));if(fi)save(fi,JSON.stringify({deleted:true,moved:true}));closeForm();if(VIEW==="list")jump(o.date);
 }
 function delItem(){if(!confirm("Удалить событие из календаря?"))return;save(FK,JSON.stringify({deleted:true}));closeForm()}
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeForm()});
