@@ -75,7 +75,11 @@ h1 b{background:var(--yellow);color:var(--on-yellow);padding:0 .18em;border-radi
 .mbox label{display:block;font-size:12px;color:var(--muted);margin-bottom:8px}
 .mbox input,.mbox select,.mbox textarea{display:block;width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-top:3px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.row3{display:grid;grid-template-columns:1fr 1fr 90px;gap:8px}
+.row3{display:grid;grid-template-columns:1fr 110px;gap:8px}
+.kind.kn{background:var(--plan-bg);color:var(--muted)}
+.fbtn .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.fbtn.on .dot{background:#fff!important}
+.totals[hidden]{display:none}
 .btn.big{font-size:15px;padding:7px 16px;font-weight:600}
 @media (max-width:480px){.row3{grid-template-columns:1fr 1fr}}
 .mbtn{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
@@ -142,7 +146,7 @@ h1 b{background:var(--yellow);color:var(--on-yellow);padding:0 .18em;border-radi
 <div class="top"><header>
   <div class="eyebrow">Академия Сметного Дела · декабрь 2026</div>
   <h1>Маркетинг <b>декабря</b></h1>
-  <p class="sub">Календарь маркетинга на декабрь 2026. В каждом дне три линии: ❄ холодный трафик, 📬 база, 📞 отдел продаж; фильтры над календарём. Добавляйте мероприятия кнопкой «+ событие» или «+ добавить» у нужного дня и выбирайте тип. Если мероприятие идёт несколько дней, укажите дату окончания. Записи сохраняются сразу и видны всем, у кого есть ссылка.</p>
+  <p class="sub">Календарь маркетинга на декабрь 2026. В нём стоят действия на аудиторию по дням: письмо, пост, эфир, старт акции. Цвет показывает активность: всё по Ёлке одним цветом, по «Сметчику-фрилансеру» другим. Добавляйте событие кнопкой «+» у нужного дня. Записи сохраняются сразу и видны всем, у кого есть ссылка.</p>
   <div class="bar">
     <label>Кто вносит: <select id="who"></select></label>
     <input id="whoOther" placeholder="Ваше имя" hidden>
@@ -156,7 +160,7 @@ h1 b{background:var(--yellow);color:var(--on-yellow);padding:0 .18em;border-radi
   <div class="stickers" id="stickers"></div></aside></div>
 
 <div class="views"><button class="vbtn" data-v="grid" onclick="setView('grid')">Календарь · 7 дней</button><button class="vbtn" data-v="list" onclick="setView('list')">Список по дням</button>
-<span class="vsep"></span><button class="fbtn" data-f="" onclick="setFilter('')">Все</button><button class="fbtn" data-f="Холодный трафик" onclick="setFilter('Холодный трафик')">❄ Холодный трафик</button><button class="fbtn" data-f="Работа с базой" onclick="setFilter('Работа с базой')">📬 База</button><button class="fbtn" data-f="Отдел продаж" onclick="setFilter('Отдел продаж')">📞 Отдел продаж</button>
+<span class="vsep"></span><span id="actf" style="display:contents"></span>
 </div>
 <div class="totals" id="totals"></div>
 <div id="gridWrap"><div class="gscroll"><div class="grid" id="grid"></div></div></div>
@@ -183,6 +187,8 @@ const num=v=>{const n=parseFloat(String(v??"").replace(",","."));return isFinite
 const hasP=e=>e.pl||e.pz||e.ps;
 const lzp=e=>hasP(e)?`${num(e.pl)} / ${num(e.pz)} / ${num(e.ps)}`:"";
 const sumP=L=>L.reduce((a,e)=>[a[0]+num(e.pl),a[1]+num(e.pz),a[2]+num(e.ps)],[0,0,0]).map(x=>Math.round(x));
+const ACTS={"Новогодняя акция":"#d6336c","Новогодняя Ёлка":"#2f9e44","Сметчик-фрилансер":"#1c7ed6","База КНС":"#e8590c","Годовая система":"#7048e8","Микродействия с базой":"#b08900","Другое":"#868e96"};
+const ac=e=>ACTS[e.act]||"#868e96";
 const TAGI={"Холодный трафик":"❄ ","Работа с базой":"📬 ","Отдел продаж":"📞 "};
 const WD=["вс","пн","вт","ср","чт","пт","сб"];
 const WDL=["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"];
@@ -199,22 +205,24 @@ function items(){
 }
 function render(){
   renderIdeas();
-  const all=items().filter(e=>!FILTER||e.tag===FILTER),by={};all.forEach(e=>DAYS.filter(d=>d>=e.date&&d<=(e.end&&e.end>e.date?e.end:e.date)).forEach(d=>(by[d]=by[d]||[]).push(e)));
+  const all=items().filter(e=>!FILTER||(e.act||"Другое")===FILTER),by={};all.forEach(e=>DAYS.filter(d=>d>=e.date&&d<=(e.end&&e.end>e.date?e.end:e.date)).forEach(d=>(by[d]=by[d]||[]).push(e)));
   const tot=sumP(all),lanes=["Холодный трафик","Работа с базой","Отдел продаж"];
+  $("#totals").hidden=!(tot[0]||tot[1]||tot[2]);
+  $("#actf").innerHTML=`<button class="fbtn ${FILTER?"":"on"}" onclick="setFilter('')">Все</button>`+Object.entries(ACTS).filter(([a])=>items().some(e=>(e.act||"Другое")===a)).map(([a,c])=>`<button class="fbtn ${FILTER===a?"on":""}" style="${FILTER===a?"background:"+c+";border-color:"+c:""}" onclick="setFilter('${a}')"><i class="dot" style="background:${c}"></i>${a}</button>`).join("");
   $("#totals").innerHTML=`<b>План${FILTER?" · "+esc(FILTER):" по всем действиям"}:</b> лиды <b>${tot[0].toLocaleString("ru-RU")}</b> · заявки <b>${tot[1].toLocaleString("ru-RU")}</b> · продажи <b>${tot[2].toLocaleString("ru-RU")}</b>`+
     (FILTER?"":`<span class="tl2">${lanes.map(t=>{const x=sumP(all.filter(e=>e.tag===t));return (TAGI[t]||"")+x.join(" / ")}).join("  ·  ")}</span>`)+
     `<span class="tl2">На карточках: лиды / заявки / продажи. Лиды — это отклики: в рекламе лиды, в письмах клики, в прозвоне дозвоны. План многодневного действия стоит в день его начала.</span>`;
-  $("#legend").innerHTML=Object.entries(KINDS).map(([k,c])=>`<span class="kind" style="background:${c}">${k}</span>`).join(" ")+" "+Object.entries(ST).map(([k,t])=>`<span class="pill s-${k}">${t}</span>`).join(" ");
+  $("#legend").innerHTML=Object.entries(ACTS).map(([k,c])=>`<span class="kind" style="background:${c}">${k}</span>`).join(" ")+" "+Object.entries(ST).map(([k,t])=>`<span class="pill s-${k}">${t}</span>`).join(" ");
   const MON=["2026-11-30","2026-12-07","2026-12-14","2026-12-21","2026-12-28"];
   const addD=(d,n)=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return x.getFullYear()+"-"+pad(x.getMonth()+1)+"-"+pad(x.getDate())};
   $("#grid").innerHTML=["пн","вт","ср","чт","пт","сб","вс"].map(w=>`<div class="gh">${w}</div>`).join("")+MON.flatMap(m=>[0,1,2,3,4,5,6].map(i=>{const d=addD(m,i),inM=d.startsWith("2026-12"),list=by[d]||[];
     return `<div class="cell ${i>4?"we":""} ${inM?"":"out"} ${d===TODAY?"today":""}"><div class="cn"><span>${+d.slice(8)}${inM?"":" "+(d<"2026-12"?"ноя":"янв")}</span>${inM?`<button class="plus" title="Добавить событие" onclick="openForm('${d}')">+</button>`:""}</div>${(x=>x[0]||x[1]||x[2]?`<div class="dsum" title="План дня: лиды / заявки / продажи">Σ ${x.join(" / ")}</div>`:"")(sumP(list.filter(e=>e.date===d)))}
-      ${list.map(e=>`<button class="chip ${d!==e.date?"cont":""} ${e.tag==="Холодный трафик"?"cold":""}" style="background:${KINDS[e.kind]||"#888"}" title="${esc(e.kind+": "+e.title+(hasP(e)?" · план: лиды "+num(e.pl)+", заявки "+num(e.pz)+", продажи "+num(e.ps):""))}" onclick="openForm('${d}','${e._k}')"><span class="tl">${d===e.date&&e.time?`<span class="ct">${esc(e.time)}</span>`:""}${d!==e.date?"↳ ":""}${TAGI[e.tag]||""}${esc(e.title)}</span>${d===e.date&&hasP(e)?`<span class="cp">${lzp(e)}</span>`:""}</button>`).join("")}</div>`})).join("");
-  $("#days").innerHTML=DAYS.map(d=>{const w=dow(d);return `<button class="day ${w===0||w===6?"we":""} ${d===TODAY?"today":""}" onclick="jump('${d}')"><span class="wd">${WD[w]}</span><span class="n">${+d.slice(8)}</span><span class="dots">${(by[d]||[]).map(e=>`<i style="background:${KINDS[e.kind]||"#888"}"></i>`).join("")}</span></button>`}).join("");
+      ${list.map(e=>`<button class="chip ${d!==e.date?"cont":""} ${e.tag==="Холодный трафик"?"cold":""}" style="background:${ac(e)}" title="${esc((e.act?e.act+" · ":"")+e.kind+": "+e.title+(hasP(e)?" · план: лиды "+num(e.pl)+", заявки "+num(e.pz)+", продажи "+num(e.ps):""))}" onclick="openForm('${d}','${e._k}')"><span class="tl">${d===e.date&&e.time?`<span class="ct">${esc(e.time)}</span>`:""}${d!==e.date?"↳ ":""}${TAGI[e.tag]||""}${esc(e.title)}</span>${d===e.date&&hasP(e)?`<span class="cp">${lzp(e)}</span>`:""}</button>`).join("")}</div>`})).join("");
+  $("#days").innerHTML=DAYS.map(d=>{const w=dow(d);return `<button class="day ${w===0||w===6?"we":""} ${d===TODAY?"today":""}" onclick="jump('${d}')"><span class="wd">${WD[w]}</span><span class="n">${+d.slice(8)}</span><span class="dots">${(by[d]||[]).map(e=>`<i style="background:${ac(e)}"></i>`).join("")}</span></button>`}).join("");
   $("#agenda").innerHTML=DAYS.map(d=>{const w=dow(d),list=by[d]||[];
     return `<section class="dayblock ${w===0||w===6?"we":""}" id="d${d}"><div class="dh"><div class="d">${+d.slice(8)} дек</div><div class="w">${WDL[w]}</div>${(x=>x[0]||x[1]||x[2]?`<div class="dsum" title="План дня: лиды / заявки / продажи">Σ ${x.join(" / ")}</div>`:"")(sumP(list.filter(e=>e.date===d)))}</div>
     <div class="items">${list.map(e=>`<div class="item"><div class="t">${d===e.date?esc(e.time||"—"):"↳"}</div>
-      <div class="what"><span class="kind" style="background:${KINDS[e.kind]||"#888"}">${esc(e.kind)}</span> ${e.tag?`<span class="tag-cold">${TAGI[e.tag]||""}${esc(e.tag)}</span> `:""}<b>${esc(e.title)}</b>
+      <div class="what"><span class="kind" style="background:${ac(e)}">${esc(e.act||"Другое")}</span> <span class="kind kn">${esc(e.kind)}</span> <b>${esc(e.title)}</b>
         <div class="meta">${[e.end&&e.end>e.date&&("📆 "+sh(e.date)+"–"+sh(e.end)+(d!==e.date?", идёт":"")),e.seg&&"кому: "+esc(e.seg),e.owner&&"отвечает: "+esc(e.owner),hasP(e)&&`<b>план: лиды ${num(e.pl)} · заявки ${num(e.pz)} · продажи ${num(e.ps)}</b>`,e.plan&&"план: "+esc(e.plan)].filter(Boolean).join(" · ")}</div>
         ${e.note?`<div class="cmt">${esc(e.note)}</div>`:""}
         <div class="meta">внёс ${esc(e._who)} · ${new Date(e._at).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div></div>
@@ -230,7 +238,7 @@ function newIdea(){$("#ideaNew").hidden=false;$("#ideaText").focus()}
 function addIdea(){const t=$("#ideaText").value.trim();if(!t)return;save("i:"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),JSON.stringify($("#ideaCold").checked?{text:t,tag:"Холодный трафик"}:{text:t}));$("#ideaText").value="";$("#ideaCold").checked=false;$("#ideaNew").hidden=true}
 function delIdea(k){if(!confirm("Убрать стикер?"))return;save(k,JSON.stringify({deleted:true}))}
 let FROMIDEA=null;
-function ideaToCal(k){const i=JSON.parse(S[k].v);openForm(i.date||(TODAY>="2026-12-01"&&TODAY<="2026-12-31"?TODAY:"2026-12-01"),null,{title:i.title||i.text,kind:i.kind||"Мероприятие",time:i.time||"",end:i.end||"",owner:i.owner||"",tag:i.tag||"",seg:i.seg||"",note:i.title?i.text:""});FROMIDEA=k}
+function ideaToCal(k){const i=JSON.parse(S[k].v);openForm(i.date||(TODAY>="2026-12-01"&&TODAY<="2026-12-31"?TODAY:"2026-12-01"),null,{title:i.title||i.text,kind:i.kind||"Мероприятие",time:i.time||"",end:i.end||"",owner:i.owner||"",act:i.act||"",seg:i.seg||"",note:i.title?i.text:""});FROMIDEA=k}
 function jump(d){const el=$("#d"+d);document.querySelectorAll(".dayblock.hl").forEach(x=>x.classList.remove("hl"));el.classList.add("hl");el.scrollIntoView({behavior:"smooth",block:"start"})}
 
 let FK=null;
@@ -238,10 +246,10 @@ function openForm(date,key,pre){
   const e=key?JSON.parse(S[key].v):{date,kind:"Мероприятие",st:"plan",...(pre||{})};FK=key||null;FROMIDEA=null;
   const opt=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${k}" ${k===v?"selected":""}>${t}</option>`).join("");
   $("#mbody").innerHTML=`<h3>${key?"Изменить":"Новое событие"}</h3>
-   <div class="row3"><label>Дата<input name="date" type="date" min="2026-12-01" max="2026-12-31" value="${esc(e.date)}"></label><label>По (если несколько дней)<input name="end" type="date" min="2026-12-01" max="2026-12-31" value="${esc(e.end||"")}"></label><label>Время<input name="time" type="time" value="${esc(e.time||"")}"></label></div>
+   <div class="row3"><label>Дата<input name="date" type="date" min="2026-12-01" max="2026-12-31" value="${esc(e.date)}"></label><label>Время<input name="time" type="time" value="${esc(e.time||"")}"></label></div>
    <div class="row2"><label>Тип<select name="kind">${opt(Object.fromEntries(Object.keys(KINDS).map(k=>[k,k])),e.kind)}</select></label><label>Статус<select name="st">${opt(ST,e.st)}</select></label></div>
    <label>Название (мероприятие, тема письма, задача)<input name="title" value="${esc(e.title||"")}"></label>
-   <label>Метка<select name="tag">${["","Холодный трафик","Работа с базой","Отдел продаж"].map(t=>`<option value="${t}" ${t===(e.tag||"")?"selected":""}>${t||"— без метки —"}</option>`).join("")}</select></label>
+   <label>Активность (задаёт цвет)<select name="act">${Object.keys(ACTS).map(t=>`<option ${t===(e.act||"Другое")?"selected":""}>${t}</option>`).join("")}</select></label>
    <label>Кому (сегмент, отдел, аудитория)<input name="seg" value="${esc(e.seg||"")}"></label>
    <div class="row2"><label>Кто отвечает<input name="owner" value="${esc(e.owner||"")}"></label><label>Комментарий к плану<input name="plan" value="${esc(e.plan||"")}"></label></div>
    <div class="row3p"><label>План: лиды<input name="pl" type="number" min="0" value="${esc(e.pl??"")}"></label><label>План: заявки<input name="pz" type="number" min="0" value="${esc(e.pz??"")}"></label><label>План: продажи<input name="ps" type="number" min="0" value="${esc(e.ps??"")}"></label></div>
@@ -286,8 +294,7 @@ function setView(v){VIEW=v;try{localStorage.setItem("dec26view",v)}catch(e){}
   $("#gridWrap").hidden=v!=="grid";$("#listWrap").hidden=v!=="list";document.querySelectorAll(".vbtn").forEach(b=>b.classList.toggle("on",b.dataset.v===v))}
 setView(VIEW);
 let FILTER="";
-function setFilter(f){FILTER=f;document.querySelectorAll(".fbtn").forEach(b=>b.classList.toggle("on",b.dataset.f===f));render()}
-document.querySelectorAll(".fbtn").forEach(b=>b.classList.toggle("on",b.dataset.f===""));
+function setFilter(f){FILTER=f;render()}
 render();load();setInterval(load,60000);
 </script>
 </body>
