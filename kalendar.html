@@ -187,7 +187,7 @@ const num=v=>{const n=parseFloat(String(v??"").replace(",","."));return isFinite
 const hasP=e=>e.pl||e.pz||e.ps;
 const lzp=e=>hasP(e)?`${num(e.pl)} / ${num(e.pz)} / ${num(e.ps)}`:"";
 const sumP=L=>L.reduce((a,e)=>[a[0]+num(e.pl),a[1]+num(e.pz),a[2]+num(e.ps)],[0,0,0]).map(x=>Math.round(x));
-const ACTS={"Новогодняя акция":"#d6336c","Новогодняя Ёлка":"#2f9e44","Сметчик-фрилансер":"#1c7ed6","База КНС":"#e8590c","Годовая система":"#7048e8","Мастер-майнд":"#0b7285","Дайджест КНС":"#b08900","Другое":"#868e96"};
+const ACTS={"Новогодняя акция":"#d6336c","Новогодняя Ёлка":"#2f9e44","Сметчик-фрилансер":"#1c7ed6","База КНС":"#e8590c","Годовая система":"#7048e8","Мастер-майнд":"#0b7285","Дайджест КНС":"#b08900","Продление Годовой системы":"#8a4b2a","Восстановление в Годовую систему":"#343a40","Другое":"#868e96"};
 const PAL=["#c2255c","#5c7cfa","#087f5b","#862e9c","#d9480f","#495057","#a61e4d","#1098ad"];
 const acol=a=>{if(!a)return ACTS["Другое"];if(ACTS[a])return ACTS[a];let h=0;for(const ch of a)h=(h*31+ch.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
 const ac=e=>acol(e.act);
